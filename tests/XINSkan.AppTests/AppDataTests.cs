@@ -24,6 +24,37 @@ public sealed class AppDataTests : IDisposable
     }
 
     [Fact]
+    public void Skipped_and_failed_modules_and_their_errors_are_shown_to_the_user()
+    {
+        var modules = new[]
+        {
+            new ModuleResult { ModuleId = "file-hunter", State = ModuleState.Completed, EvidenceCount = 3 },
+            new ModuleResult { ModuleId = "mft", State = ModuleState.Skipped, Reason = "Нет прав администратора." },
+            new ModuleResult
+            {
+                ModuleId = "prefetch", State = ModuleState.CompletedWithErrors, EvidenceCount = 2,
+                Errors = [.. Enumerable.Range(1, 7).Select(i => new ModuleError($"Нет доступа {i}", "UnauthorizedAccessException", $@"C:\Windows\Prefetch\X{i}.pf"))],
+            },
+            new ModuleResult
+            {
+                ModuleId = "amcache", State = ModuleState.Failed, Reason = "The module stopped with an unexpected error: InvalidDataException.",
+                Errors = [new ModuleError("damaged hive", "System.IO.InvalidDataException", "Void Read(System.String)")],
+            },
+        };
+
+        var text = InvestigationViewModel.Issues(modules);
+        Assert.DoesNotContain("File Hunter", text, StringComparison.Ordinal); // completed without errors: nothing to show
+        Assert.Contains("MFT — пропущено: Нет прав администратора.", text, StringComparison.Ordinal);
+        Assert.Contains(@"• Нет доступа 1 (C:\Windows\Prefetch\X1.pf)", text, StringComparison.Ordinal);
+        Assert.Contains("• Нет доступа 5", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Нет доступа 6", text, StringComparison.Ordinal);
+        Assert.Contains("и ещё 2 — все в отчёте для эксперта", text, StringComparison.Ordinal);
+        Assert.Contains("• damaged hive", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Void Read", text, StringComparison.Ordinal); // a method signature is not a place for the user
+        Assert.Empty(InvestigationViewModel.Issues([modules[0]]));
+    }
+
+    [Fact]
     public void Only_delivered_analyzers_are_marked_ready()
     {
         // Updated in the stage 4 commit together with File Hunter's tests and the investigation service.

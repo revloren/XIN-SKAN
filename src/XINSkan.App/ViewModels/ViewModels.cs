@@ -173,6 +173,7 @@ public sealed class InvestigationViewModel : ObservableObject
     private bool _isRunning;
     private string _progressText = string.Empty;
     private string _resultText = string.Empty;
+    private string _issuesText = string.Empty;
     private bool _resultIsProblem;
     private Action? _cancel;
 
@@ -297,6 +298,21 @@ public sealed class InvestigationViewModel : ObservableObject
         private set => Set(ref _resultText, value);
     }
 
+    /// <summary>Skipped and failed modules and every module's errors, shown under the result.</summary>
+    public string IssuesText
+    {
+        get => _issuesText;
+        private set
+        {
+            if (Set(ref _issuesText, value))
+            {
+                OnPropertyChanged(nameof(HasIssues));
+            }
+        }
+    }
+
+    public bool HasIssues => IssuesText.Length > 0;
+
     public bool ResultIsProblem
     {
         get => _resultIsProblem;
@@ -319,6 +335,7 @@ public sealed class InvestigationViewModel : ObservableObject
     {
         IsRunning = true;
         ResultText = string.Empty;
+        IssuesText = string.Empty;
         ProgressText = "Подготовка…";
         using var cts = new CancellationTokenSource();
         _cancel = cts.Cancel;
@@ -388,6 +405,34 @@ public sealed class InvestigationViewModel : ObservableObject
             : $"Корреляция: связано объектов {o.Correlation.Objects.Count.ToString("N0", Ru)}, находок {findings.Count.ToString("N0", Ru)} (" +
               string.Join(", ", findings.GroupBy(f => f.Confidence).OrderByDescending(g => (int)g.Key).Select(g => $"{ConfidenceText(g.Key)} — {g.Count()}")) + ").";
         ResultText = $"{head} {modules}. {correlation} Папка: {o.Folder}. {check} Записи и находки — сведения и закономерности, а не выводы о нарушении.";
+        IssuesText = Issues(o.Run.Modules);
+    }
+
+    /// <summary>
+    /// Every module that was skipped, failed or met errors, with the reason and the error messages (the first few per
+    /// module; all of them are stored and listed in the expert report). Empty when there were none.
+    /// </summary>
+    public static string Issues(IReadOnlyList<ModuleResult> modules, int perModule = 5)
+    {
+        ArgumentNullException.ThrowIfNull(modules);
+        var lines = new List<string>();
+        foreach (var m in modules.Where(m => m.State is not ModuleState.Completed || m.Errors.Count > 0))
+        {
+            lines.Add($"{ModuleName(m.ModuleId)} — {StateText(m.State)}{(string.IsNullOrWhiteSpace(m.Reason) ? string.Empty : ": " + m.Reason)}");
+            foreach (var e in m.Errors.Take(perModule))
+            {
+                // A location that is a path is shown; a method signature (an unexpected exception) is not.
+                var where = e.Location is { } l && (l.Contains('\\', StringComparison.Ordinal) || l.Contains('/', StringComparison.Ordinal)) ? $" ({l})" : string.Empty;
+                lines.Add($"    • {e.Message}{where}");
+            }
+
+            if (m.Errors.Count > perModule)
+            {
+                lines.Add($"    • и ещё {(m.Errors.Count - perModule).ToString("N0", Ru)} — все в отчёте для эксперта");
+            }
+        }
+
+        return string.Join(Environment.NewLine, lines);
     }
 
     private static string ModuleName(string id) => id switch

@@ -221,7 +221,7 @@ public sealed class PdfDocumentTests
         pdf.Save(ms, DateTimeOffset.UnixEpoch);
         var (text, pages, _) = PdfText.Read(ms.ToArray());
         Assert.True(pages > 10);
-        Assert.Equal(pages, Regex.Matches(text, "Колонка А").Count); // the header on every page
+        Assert.Equal(pages, Regex.Count(text, "Колонка А")); // the header on every page
         Assert.Contains("строка 399", text, StringComparison.Ordinal);
         Assert.Contains($"f · стр. {pages} из {pages}", text, StringComparison.Ordinal);
     }

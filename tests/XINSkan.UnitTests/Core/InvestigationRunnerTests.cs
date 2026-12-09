@@ -133,6 +133,46 @@ public class InvestigationRunnerTests
     }
 
     [Fact]
+    public async Task Progress_is_reported_for_every_module_and_a_failing_module_does_not_lose_the_others()
+    {
+        var reports = new List<ModuleProgress>();
+        var progress = new SyncProgress(reports.Add);
+        var modules = new IAnalyzer[]
+        {
+            new DelegateAnalyzer("first", (ctx, ct) => ctx.Writer.AddEvidenceAsync(Samples.Evidence(ctx, "a.jar"), ct).AsTask()),
+            new DelegateAnalyzer("broken", (_, _) => throw new InvalidDataException("damaged source")),
+            new DelegateAnalyzer("third", (ctx, ct) => ctx.Writer.AddEvidenceAsync(Samples.Evidence(ctx, "c.jar"), ct).AsTask()),
+        };
+
+        var result = await new InvestigationRunner(_sink, new PermissionManager(new FakeProbe(), _time).Snapshot(), _time, progress)
+            .RunAsync(_inv, modules, CancellationToken.None);
+
+        // Each module: "running" first, then its final state; the interface shows these as they come.
+        foreach (var id in new[] { "first", "broken", "third" })
+        {
+            var mine = reports.Where(r => r.ModuleId == id).ToList();
+            Assert.Equal(ModuleState.Running, mine[0].State);
+            Assert.NotEqual(ModuleState.Running, mine[^1].State);
+        }
+
+        Assert.Equal(new[] { "first", "broken", "third" }, reports.Select(r => r.ModuleId).Distinct());
+        var failed = reports.Last(r => r.ModuleId == "broken");
+        Assert.Equal(ModuleState.Failed, failed.State);
+        Assert.Contains("InvalidDataException", failed.Message, StringComparison.Ordinal);
+        Assert.Equal("damaged source", Assert.Single(result.Modules[1].Errors).Message); // shown to the user and stored
+
+        // The failure is isolated: what the other modules found is kept.
+        Assert.Equal(new[] { "a.jar", "c.jar" }, _sink.Evidence.Select(e => e.Target.FileName));
+        Assert.Equal(ModuleState.Completed, result.Modules[2].State);
+        Assert.False(result.Cancelled);
+    }
+
+    private sealed class SyncProgress(Action<ModuleProgress> report) : IProgress<ModuleProgress>
+    {
+        public void Report(ModuleProgress value) => report(value);
+    }
+
+    [Fact]
     public async Task Module_with_unmet_requirements_is_skipped_with_reason()
     {
         var ran = false;

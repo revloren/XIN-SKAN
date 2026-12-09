@@ -50,6 +50,15 @@
           </Style>
         </TextBlock.Style>
       </TextBlock>
+      <Border Style="{StaticResource Card}" Margin="0,12,0,0" MaxWidth="720" HorizontalAlignment="Left"
+              Visibility="{Binding HasIssues, Converter={StaticResource BoolToVisibility}}">
+        <StackPanel>
+          <TextBlock Text="Пропуски и ошибки модулей" Style="{StaticResource SectionTitle}" />
+          <TextBox Text="{Binding IssuesText, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" BorderThickness="0" Background="Transparent"
+                   Foreground="{StaticResource TextBrush}" Margin="0,8,0,0" MaxHeight="260" VerticalScrollBarVisibility="Auto"
+                   AutomationProperties.Name="Пропуски и ошибки модулей" />
+        </StackPanel>
+      </Border>
 
       <Border Style="{StaticResource Card}" Margin="0,30,0,0">
         <StackPanel>
