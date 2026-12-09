@@ -106,6 +106,19 @@ jobs:
             $hash = (Get-FileHash $target -Algorithm SHA256).Hash
             if ($hash -ne $ese[$f]) { Write-Error "$f has SHA-256 $hash, expected $($ese[$f])"; exit 1 }
           }
+          # AppCompatCache: plaso's test (its value bytes and expected values) and the Windows 7 SYSTEM hive of its corpus.
+          $plaso = @{
+            'test_data/SYSTEM'                              = '96DC1F1CC3C0B44EF9AF72D1C18A8E6A4338C67988F303D05693CA4BE6BF7EB9'
+            'tests/parsers/winreg_plugins/appcompatcache.py' = '8857F5E6502A8DBAA94786337CDB4FADAA5C01057E377E2F5B70D33816BF568A'
+          }
+          $plasoDir = Join-Path $root 'Plaso'
+          New-Item -ItemType Directory -Force -Path $plasoDir | Out-Null
+          foreach ($f in $plaso.Keys) {
+            $target = Join-Path $plasoDir (Split-Path $f -Leaf)
+            Invoke-WebRequest -Uri "https://raw.githubusercontent.com/log2timeline/plaso/34d63daad1beee52006f93de75ff17934700e3af/$f" -OutFile $target
+            $hash = (Get-FileHash $target -Algorithm SHA256).Hash
+            if ($hash -ne $plaso[$f]) { Write-Error "$f has SHA-256 $hash, expected $($plaso[$f])"; exit 1 }
+          }
           "XINSKAN_SHELL_SAMPLES=$root" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "XINSKAN_EXEC_SAMPLES=$root" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 

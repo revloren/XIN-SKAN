@@ -43,7 +43,7 @@ public static class ModuleCatalog
     [
         new("File Hunter", "Существующие файлы: имена, хеши, подписи, метаданные", ModuleReadiness.Ready, 4),
         new("History Engine", "MFT, USN Journal, Корзина, LNK, Jump Lists, ShellBags, логи Minecraft. Ещё нет: теневые копии (ждут решения владельца)", ModuleReadiness.Partial, 5),
-        new("Execution Engine", "Prefetch, BAM/DAM, Amcache, SRUM (трафик программ — с согласием на анализ сети), UserAssist, журналы событий. Ещё нет: ShimCache; Prefetch Windows 11 (версия 31) не проверен на настоящих файлах", ModuleReadiness.Partial, 6),
+        new("Execution Engine", "Prefetch, BAM/DAM, Amcache, SRUM (трафик программ — с согласием на анализ сети), ShimCache, UserAssist, журналы событий. Ещё нет: проверки Prefetch Windows 11 (версия 31) на настоящих файлах", ModuleReadiness.Partial, 6),
         new("Корреляция", "Связь записей одного файла по номеру MFT и пути, двенадцать опубликованных правил; High — только при проверенной идентификации и трёх независимых источниках. Ещё нет: связь по содержимому (SHA-1 Amcache), отчёт-хронология", ModuleReadiness.Partial, 7),
         new("Minecraft Integrity", "Лаунчеры и экземпляры, версии и загрузчики, параметры JVM, сверка клиента и библиотек с хешами из файлов версий и клиента — с хешами всех 922 версий Mojang (встроены, без сети). Ещё нет: Modrinth app.db, настройки Lunar/Badlion/Feather", ModuleReadiness.Partial, 8),
         new("База клиентов и признаков", "Список заказчика и кандидаты; 9 проектов проверены по исходному коду; 57 хешей выпусков; файлы данных клиентов; каталог 97 функций и совпадение по набору функций; подписанные обновления. Ещё нет: хешей для проектов без файлов на GitHub", ModuleReadiness.Partial, 9),

@@ -165,6 +165,36 @@ public sealed class ExecutionOnWindowsTests(ITestOutputHelper output)
 
     [WindowsAdminFact]
     [SupportedOSPlatform("windows")]
+    public async Task The_live_shimcache_is_read_from_the_registry()
+    {
+        var value = WindowsRegistryView.Machine.Values(ShimCacheAnalyzer.Key)?.FirstOrDefault(v => v.Name == "AppCompatCache")?.Value as byte[];
+        Assert.NotNull(value);
+        var cache = XINSkan.ExecutionFormats.ShimCacheData.Parse(value);
+        output.WriteLine($"format {cache.Format}, entries {cache.Entries.Count}, problems: {string.Join("; ", cache.Problems)}");
+        foreach (var e in cache.Entries.Take(15))
+        {
+            output.WriteLine($"  [{e.Position}] {e.Path} modified {DateTimeOffset.FromFileTime(e.LastModified).UtcDateTime:u}");
+        }
+
+        var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var options = new HistoryOptions { Volumes = [windows[..2]], UsersRoot = Path.GetDirectoryName(profile)!, CurrentProfile = profile, WindowsFolder = windows };
+        var sink = new MemorySink();
+        var permissions = new PermissionManager(new WindowsCapabilityProbe(windows[..2]), TimeProvider.System).Snapshot();
+        var run = await new InvestigationRunner(sink, permissions, TimeProvider.System).RunAsync(
+            Ulid.NewUlid(DateTimeOffset.UtcNow), [new ShimCacheAnalyzer(options, WindowsRegistryView.Machine, WindowsVolumeDirectory.Instance)], CancellationToken.None);
+        var coverage = Assert.Single(sink.Coverage);
+        output.WriteLine($"shimcache: {run.Modules[0].State}, evidence {run.Modules[0].EvidenceCount}, coverage {coverage.Status}, items {coverage.ItemsRead}");
+
+        Assert.Equal(XINSkan.ExecutionFormats.ShimCacheFormat.Windows10, cache.Format); // Windows 10, 11 and Server 2016+
+        Assert.Empty(cache.Problems);
+        Assert.NotEmpty(cache.Entries);
+        Assert.Equal(CollectionStatus.Collected, coverage.Status);
+        Assert.Equal(cache.Entries.Count, coverage.ItemsRead);
+    }
+
+    [WindowsAdminFact]
+    [SupportedOSPlatform("windows")]
     public async Task The_live_srum_database_is_read_from_the_volume_without_changing_it()
     {
         var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);

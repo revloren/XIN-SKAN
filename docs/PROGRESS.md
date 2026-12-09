@@ -430,3 +430,17 @@
 **Тесты.** Сжатие (векторы [MS-XCA], повреждённый ввод, 7-бит), SID, не-ESE; реальные базы: SRUM — 18 283 записи и значения тестов plaso; WebCache 32 КиБ (одна «грязная», длинные значения) — значения тестов plaso; 120 повреждённых копий с чтением всех столбцов; модуль — с согласием и без, отсутствующая, занятая и чужая база; живая база (CI).
 
 **Ограничения.** Журналы `SRU*.log` не применяются (у «грязной» базы последние записи могут отсутствовать); время — конец часа; таблицы App Timeline и Network Connectivity не используются; шаблонные таблицы ESE не поддерживаются (в SRUM их нет).
+
+## ShimCache — 2026-12-10
+
+**Реализовано.** Подробно — раздел «ShimCache» в `docs/EXECUTION_ENGINE.md`.
+
+- `XINSkan.ExecutionFormats/ShimCache.cs` — разбор AppCompatCache Windows 7 (x86, x64), 8.0, 8.1, 10, 11 с проверкой границ.
+- Модуль `shimcache` (новый вид источника `ShimCache`): путь, время изменения файла, позиция в кэше; флаг запуска Windows 7/8 даёт `ExecutedLikely`, в Windows 10/11 — `Existed`. Отбор программ как в Prefetch/Amcache.
+- CI: тест plaso и куст Windows 7 из его корпуса (закреплённый коммит и хеши); живой тест на кэше раннера.
+
+**Файлы.** `src/XINSkan.ExecutionFormats/ShimCache.cs`, `src/XINSkan.Analyzers.Execution/ShimCacheAnalyzer.cs`, `src/XINSkan.Models/Enums.cs`, `src/XINSkan.Investigation/InvestigationService.cs`, `src/XINSkan.App/{Services/ModuleCatalog.cs,ViewModels/ViewModels.cs}`, `src/XINSkan.Reporting/{ReportText.cs,ReportSections.cs}`, `tests/XINSkan.ExecutionTests/{ShimCacheTests.cs,Windows/ExecutionOnWindowsTests.cs}`, `.github/workflows/ci.yml`, `docs/{EXECUTION_ENGINE,FINAL_CHECK,PROGRESS}.md`, `README.md`.
+
+**Тесты.** Форматы (Windows 10, Windows 7 x64, повреждённые значения — 6000 копий, нормализация путей), образцы plaso (4 значения и куст Windows 7), модуль (3), живой кэш (CI).
+
+**Ограничения.** Кэш пишется при выключении; время — изменение файла, а не запуск; в Windows 10/11 нет флага запуска.

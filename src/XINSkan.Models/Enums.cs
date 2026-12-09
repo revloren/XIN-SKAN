@@ -28,6 +28,9 @@ public enum EvidenceSourceKind
 
     /// <summary>Local metadata of cloud and messenger clients (Google Drive, Telegram Desktop). Added in stage 11.</summary>
     CloudClient,
+
+    /// <summary>The Application Compatibility Cache (AppCompatCache) of the SYSTEM hive. Added after stage 12.</summary>
+    ShimCache,
 }
 
 /// <summary>
