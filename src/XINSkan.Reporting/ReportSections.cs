@@ -107,7 +107,7 @@ public sealed class ReportSections
             Duration = finished == default ? null : finished - d.Info.StartedUtc,
             Suspicious = suspicious.Section("Подозрительные приложения и загрузки",
                 "Программы, у которых Network Monitor нашёл несколько признаков для внимания, и загрузки, которые браузер сам отметил как опасные. Это повод посмотреть, а не вывод."),
-            Execution = execution.Section("Свидетельства запуска", "Prefetch, BAM, Amcache, UserAssist, журналы событий, работающие процессы: что запускалось или загружалось."),
+            Execution = execution.Section("Свидетельства запуска", "Prefetch, BAM, Amcache, SRUM, UserAssist, журналы событий, работающие процессы: что запускалось или загружалось."),
             HistoryEvents = history.Section("Исторические события", "MFT, журнал изменений, Корзина, ярлыки, Jump Lists, ShellBags, логи Minecraft: что было с файлами раньше."),
             Network = network.Section("Сетевые события", "Соединения, приложения и интерфейсы, увиденные Network Monitor во время проверки (только с согласия владельца)."),
             Hashed = hashed.Section("Файлы с SHA-256", "Записи с хешем содержимого файла: по нему файл можно сверить с любым другим экземпляром."),

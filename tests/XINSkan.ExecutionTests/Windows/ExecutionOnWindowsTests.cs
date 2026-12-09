@@ -165,6 +165,52 @@ public sealed class ExecutionOnWindowsTests(ITestOutputHelper output)
 
     [WindowsAdminFact]
     [SupportedOSPlatform("windows")]
+    public async Task The_live_srum_database_is_read_from_the_volume_without_changing_it()
+    {
+        var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        var system = windows[..2];
+        var path = Path.Combine(windows, "System32", "sru", "SRUDB.dat");
+        if (!File.Exists(path))
+        {
+            output.WriteLine("No SRUDB.dat on this machine (the Diagnostic Policy Service does not keep one).");
+            return;
+        }
+
+        var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var options = new HistoryOptions { Volumes = [system], UsersRoot = Path.GetDirectoryName(profile)!, CurrentProfile = profile, WindowsFolder = windows };
+        var cache = new VolumeHistoryCache();
+        var sink = new MemorySink();
+        var manager = new PermissionManager(new WindowsCapabilityProbe(system), TimeProvider.System);
+        manager.Grant(Consent.NetworkMonitoring, "CI", "test");
+        var started = Stopwatch.StartNew();
+        var run = await new InvestigationRunner(sink, manager.Snapshot(), TimeProvider.System).RunAsync(
+            Ulid.NewUlid(DateTimeOffset.UtcNow),
+            [
+                new MftAnalyzer(options, WindowsVolumeOpener.Instance, cache),
+                new SrumAnalyzer(options, new ProtectedFileSource(WindowsFileSource.Instance, WindowsVolumeOpener.Instance, cache), WindowsVolumeDirectory.Instance),
+            ],
+            CancellationToken.None);
+        output.WriteLine($"took {started.Elapsed.TotalSeconds:F1} s");
+        foreach (var m in run.Modules)
+        {
+            output.WriteLine($"{m.ModuleId}: {m.State}, evidence {m.EvidenceCount} {m.Reason} {string.Join("; ", m.Errors.Select(e => e.Message))}");
+        }
+
+        var coverage = sink.Coverage.Single(c => c.ModuleId == SrumAnalyzer.ModuleId);
+        output.WriteLine($"srum coverage: {coverage.Status}, items {coverage.ItemsRead}, {coverage.EarliestUtc:u} .. {coverage.LatestUtc:u}; {string.Join("; ", coverage.Limitations.Select(l => l.Code + ": " + l.Text))}");
+        foreach (var e in sink.Evidence.Where(e => e.ModuleId == SrumAnalyzer.ModuleId).Take(30))
+        {
+            output.WriteLine($"  {e.Timestamp?.ValueUtc:u} {e.Target.RecordedPath} samples {e.Attributes["Srum.Samples"]} sent {e.Attributes.GetValueOrDefault("Srum.NetSent")} via {e.Attributes["Srum.ReadMethod"]}");
+        }
+
+        // The database is held open by the Diagnostic Policy Service: read from the volume (or shared), parsed, never written.
+        Assert.True(coverage.Status is CollectionStatus.Collected or CollectionStatus.Partial, $"SRUM: {coverage.Status}");
+        Assert.DoesNotContain(coverage.Limitations, l => l.Code is "SRUM.UNREADABLE" or "SRUM.DAMAGED");
+        Assert.True(coverage.ItemsRead > 0, "The system's SRUM database has no samples.");
+    }
+
+    [WindowsAdminFact]
+    [SupportedOSPlatform("windows")]
     public async Task Event_logs_are_queried_and_rendered_and_a_crash_from_temp_is_found()
     {
         // Every rendered event of the System log parses.

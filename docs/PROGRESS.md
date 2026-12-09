@@ -412,3 +412,19 @@
 - Тесты: прогресс по каждому модулю и изоляция сбоя модуля; текст ошибок для пользователя.
 
 **Осталось.** Ключ подписи обновлений базы (создаёт владелец); ручной прогон на настольных Windows 10 и 11.
+
+## SRUM и читатель ESE — 2026-12-10
+
+**Реализовано.** Подробно — раздел «SRUM» в `docs/EXECUTION_ENGINE.md`. Закрывает источник, прямо названный в ТЗ (раздел 7) и до сих пор отсутствовавший.
+
+- `XINSkan.ExecutionFormats/Ese.cs` — собственный читатель баз ESE из байтов, только чтение: страницы 2–32 КиБ, каталог, B+-деревья с проверкой принадлежности страниц, фиксированные (с битовой картой NULL), переменные и тегированные столбцы, длинные значения, сжатие 7-бит и LZXPRESS; жёсткие пределы. `esent.dll` не используется (он пишет журналы восстановления).
+- `XINSkan.ExecutionFormats/Srum.cs` — таблица идентификаторов, использование ресурсов приложениями, сетевой трафик приложений.
+- Модуль `srum`: по записи на программу и пользователя (часовых записей, первая и последняя, ресурсы); отбор программ как в Prefetch/Amcache; трафик — **только с согласием на анализ сети** (ТЗ 12), без согласия таблица не разбирается. Занятая службой база читается с тома по записи MFT.
+- Network Monitor: ограничение «история не разбирается» заменено ссылкой на SRUM.
+- CI: образцы ESE из корпуса plaso (закреплённый коммит и хеши); живой тест на настоящей базе SRUM раннера.
+
+**Файлы.** `src/XINSkan.ExecutionFormats/{Ese.cs,Srum.cs}`, `src/XINSkan.Analyzers.Execution/SrumAnalyzer.cs`, `src/XINSkan.Investigation/InvestigationService.cs`, `src/XINSkan.Analyzers.Network/NetworkMonitorAnalyzer.cs`, `src/XINSkan.App/{Services/ModuleCatalog.cs,ViewModels/ViewModels.cs}`, `src/XINSkan.Reporting/{ReportText.cs,ReportSections.cs}`, `tests/XINSkan.ExecutionTests/{SrumTests.cs,Windows/ExecutionOnWindowsTests.cs}`, `.github/workflows/ci.yml`, `docs/{EXECUTION_ENGINE,NETWORK_MONITOR,FINAL_CHECK,PROGRESS}.md`, `README.md`.
+
+**Тесты.** Сжатие (векторы [MS-XCA], повреждённый ввод, 7-бит), SID, не-ESE; реальные базы: SRUM — 18 283 записи и значения тестов plaso; WebCache 32 КиБ (одна «грязная», длинные значения) — значения тестов plaso; 120 повреждённых копий с чтением всех столбцов; модуль — с согласием и без, отсутствующая, занятая и чужая база; живая база (CI).
+
+**Ограничения.** Журналы `SRU*.log` не применяются (у «грязной» базы последние записи могут отсутствовать); время — конец часа; таблицы App Timeline и Network Connectivity не используются; шаблонные таблицы ESE не поддерживаются (в SRUM их нет).

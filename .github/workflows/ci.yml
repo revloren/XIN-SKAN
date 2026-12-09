@@ -66,7 +66,7 @@ jobs:
           "XINSKAN_NTFS_SAMPLES=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "XINSKAN_REQUIRE_SAMPLES=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
-      - name: Reference shell and execution samples (Lnk, JumpList, Prefetch, AmcacheParser corpora and Registry hives, reviewed commits)
+      - name: Reference shell and execution samples (Lnk, JumpList, Prefetch, AmcacheParser corpora, Registry hives, ESE databases; reviewed commits)
         shell: pwsh
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'shell-samples'
@@ -91,6 +91,20 @@ jobs:
             Invoke-WebRequest -Uri "https://raw.githubusercontent.com/EricZimmerman/Registry/d23a4b049de1ac31efbb915946e028a901d22bfb/Registry.Test/Hives/$h" -OutFile $target
             $hash = (Get-FileHash $target -Algorithm SHA256).Hash
             if ($hash -ne $hives[$h]) { Write-Error "$h has SHA-256 $hash, expected $($hives[$h])"; exit 1 }
+          }
+          # ESE databases (SRUM, WebCache) from plaso's test corpus, reviewed commit, pinned hashes.
+          $ese = @{
+            'SRUDB.dat'                    = '6536AE6BB5B91F6F8F37A4AF26F6CFAECC8A1F745370BFBA83AF7EBAE6694E3E'
+            'WebCacheV01.dat'              = '2713E7FF413C69659442C5DCB0F23F41230FA76BF760B8AEAC0FFD430D10C83E'
+            'PartitionsEx-WebCacheV01.dat' = '3B2958F0283D20D38DE63E110DA59E03F58C927F4360E8FE5161FDB1A99C3330'
+          }
+          $eseDir = Join-Path $root 'Ese'
+          New-Item -ItemType Directory -Force -Path $eseDir | Out-Null
+          foreach ($f in $ese.Keys) {
+            $target = Join-Path $eseDir $f
+            Invoke-WebRequest -Uri "https://raw.githubusercontent.com/log2timeline/plaso/34d63daad1beee52006f93de75ff17934700e3af/test_data/$f" -OutFile $target
+            $hash = (Get-FileHash $target -Algorithm SHA256).Hash
+            if ($hash -ne $ese[$f]) { Write-Error "$f has SHA-256 $hash, expected $($ese[$f])"; exit 1 }
           }
           "XINSKAN_SHELL_SAMPLES=$root" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "XINSKAN_EXEC_SAMPLES=$root" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8

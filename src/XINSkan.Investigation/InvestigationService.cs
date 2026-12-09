@@ -208,6 +208,7 @@ public sealed class InvestigationService(PlatformServices platform, StoreFactory
                     new PrefetchAnalyzer(HistoryOptions.From(hunter), lister, files, platform.VolumeDirectory, machine),
                     new BamAnalyzer(HistoryOptions.From(hunter), machine, platform.VolumeDirectory),
                     new AmcacheAnalyzer(options, locked, platform.VolumeDirectory),
+                    new SrumAnalyzer(options, locked, platform.VolumeDirectory),
                     new UserAssistAnalyzer(options, new AuditingRegistryView(platform.CurrentUser, audit, "HKCU"), userHives, platform.VolumeDirectory),
                     new MinecraftIntegrityAnalyzer(
                         new MinecraftOptions

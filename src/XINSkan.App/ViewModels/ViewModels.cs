@@ -448,6 +448,7 @@ public sealed class InvestigationViewModel : ObservableObject
         "prefetch" => "Prefetch",
         "bam" => "BAM",
         "amcache" => "Amcache",
+        "srum" => "SRUM",
         "eventlogs" => "Журналы событий",
         "userassist" => "UserAssist",
         "minecraft-integrity" => "Minecraft Integrity",
