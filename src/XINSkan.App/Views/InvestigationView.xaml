@@ -10,6 +10,16 @@
       <TextBox Style="{StaticResource Field}" Width="320" HorizontalAlignment="Left" Text="{Binding OperatorName, UpdateSourceTrigger=PropertyChanged}"
                AutomationProperties.Name="Кто проводит проверку" ToolTip="Сохраняется в проверке так, как введено" />
 
+      <CheckBox Margin="0,18,0,0" IsChecked="{Binding NetworkConsent}" Foreground="{StaticResource TextBrush}" MaxWidth="720" HorizontalAlignment="Left"
+                AutomationProperties.Name="Согласие владельца на наблюдение за сетью">
+        <TextBlock TextWrapping="Wrap" Text="Владелец компьютера разрешил наблюдать сетевые соединения 30 секунд: какие программы с какими адресами и портами соединены. Содержимое, пароли и cookies не читаются, соединения не блокируются." />
+      </CheckBox>
+      <TextBlock Text="Кто дал согласие" Style="{StaticResource Muted}" Margin="24,10,0,6"
+                 Visibility="{Binding NetworkConsent, Converter={StaticResource BoolToVisibility}}" />
+      <TextBox Style="{StaticResource Field}" Width="320" HorizontalAlignment="Left" Margin="24,0,0,0" Text="{Binding ConsentBy, UpdateSourceTrigger=PropertyChanged}"
+               Visibility="{Binding NetworkConsent, Converter={StaticResource BoolToVisibility}}"
+               AutomationProperties.Name="Кто дал согласие на наблюдение за сетью" ToolTip="Записывается в проверку и журнал аудита" />
+
       <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
         <Button Content="Начать проверку" Style="{StaticResource EmberButton}" Command="{Binding StartCommand}" />
         <Button Content="Отменить" Style="{StaticResource GlassButton}" Command="{Binding CancelCommand}" Margin="12,0,0,0" Padding="16,8"

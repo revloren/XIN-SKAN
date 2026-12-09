@@ -148,4 +148,24 @@ internal static partial class NativeMethods
     [LibraryImport("wevtapi.dll", EntryPoint = "EvtClose", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool EvtClose(nint handle);
+
+    /// <summary>PROCESS_QUERY_LIMITED_INFORMATION: image name and times only; no memory, no control.</summary>
+    internal const uint ProcessQueryLimitedInformation = 0x1000;
+
+    [LibraryImport("iphlpapi.dll", EntryPoint = "GetExtendedTcpTable")]
+    internal static partial uint GetExtendedTcpTable(IntPtr table, ref int size, [MarshalAs(UnmanagedType.Bool)] bool order, int addressFamily, int tableClass, uint reserved);
+
+    [LibraryImport("iphlpapi.dll", EntryPoint = "GetExtendedUdpTable")]
+    internal static partial uint GetExtendedUdpTable(IntPtr table, ref int size, [MarshalAs(UnmanagedType.Bool)] bool order, int addressFamily, int tableClass, uint reserved);
+
+    [LibraryImport("kernel32.dll", EntryPoint = "OpenProcess", SetLastError = true)]
+    internal static partial SafeProcessHandle OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inheritHandle, uint processId);
+
+    [LibraryImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool QueryFullProcessImageNameW(SafeProcessHandle process, uint flags, [Out] char[] name, ref int size);
+
+    [LibraryImport("kernel32.dll", EntryPoint = "GetProcessTimes", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool GetProcessTimes(SafeProcessHandle process, out long creation, out long exit, out long kernel, out long user);
 }

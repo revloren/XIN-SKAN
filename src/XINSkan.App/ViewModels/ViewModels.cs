@@ -56,14 +56,8 @@ public sealed class MainViewModel : ObservableObject
             new NavItem("Проверка", Icons.Investigation, new InvestigationViewModel(env)),
             new NavItem("Хронология", Icons.Timeline, new TimelineViewModel(env)),
             new NavItem("Отчёты", Icons.Reports, new ReportsViewModel(env)),
-            new NavItem("База клиентов", Icons.Database, new PlannedModuleViewModel(
-                "База клиентов и признаков",
-                "Каталог известных Minecraft-клиентов, их псевдонимов и функций с источниками и датой проверки. Совпадение по имени здесь никогда не будет доказательством само по себе.",
-                9)),
-            new NavItem("Сеть", Icons.Network, new PlannedModuleViewModel(
-                "Network Monitor",
-                "Соединения, порты и объём трафика по процессам. Запускается только после явного согласия владельца компьютера и не читает содержимое переписки, пароли и cookies.",
-                10)),
+            new NavItem("База клиентов", Icons.Database, new DatabaseViewModel()),
+            new NavItem("Сеть", Icons.Network, new NetworkViewModel(env)),
             new NavItem("Настройки", Icons.Settings, new SettingsViewModel(env)),
         ];
         _selected = Items[0];
@@ -171,6 +165,8 @@ public sealed class InvestigationViewModel : ObservableObject
     private string _outputAssessment = string.Empty;
     private bool _outputOnInvestigatedVolume;
     private string _operatorName = string.Empty;
+    private bool _networkConsent;
+    private string _consentBy = string.Empty;
     private bool _isRunning;
     private string _progressText = string.Empty;
     private string _resultText = string.Empty;
@@ -211,6 +207,20 @@ public sealed class InvestigationViewModel : ObservableObject
     {
         get => _operatorName;
         set => Set(ref _operatorName, value);
+    }
+
+    /// <summary>The owner allowed the Network Monitor (TZ 12: only after explicit consent). Off by default.</summary>
+    public bool NetworkConsent
+    {
+        get => _networkConsent;
+        set => Set(ref _networkConsent, value);
+    }
+
+    /// <summary>Who gave the consent; recorded in the investigation and its audit log.</summary>
+    public string ConsentBy
+    {
+        get => _consentBy;
+        set => Set(ref _consentBy, value);
     }
 
     public bool IsRunning
@@ -266,7 +276,8 @@ public sealed class InvestigationViewModel : ObservableObject
         {
             // Progress<T> created here posts back to the interface thread.
             var progress = new Progress<ModuleProgress>(p => ProgressText = p.Message ?? $"{ModuleName(p.ModuleId)}: {StateText(p.State)}");
-            var outcome = await InvestigationLauncher.RunAsync(_env.OutputRoot, OperatorName, progress, cts.Token);
+            var consentBy = NetworkConsent ? (string.IsNullOrWhiteSpace(ConsentBy) ? "владелец компьютера (имя не указано)" : ConsentBy) : null;
+            var outcome = await InvestigationLauncher.RunAsync(_env.OutputRoot, OperatorName, consentBy, progress, cts.Token);
             Describe(outcome);
         }
         catch (InvestigationSinkException ex)
@@ -324,6 +335,7 @@ public sealed class InvestigationViewModel : ObservableObject
         "eventlogs" => "Журналы событий",
         "userassist" => "UserAssist",
         "minecraft-integrity" => "Minecraft Integrity",
+        "network" => "Network Monitor",
         "correlation" => "Корреляция",
         _ => id,
     };

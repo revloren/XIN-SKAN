@@ -43,7 +43,8 @@ public sealed class AppDataTests : IDisposable
         Assert.Equal(ModuleReadiness.Partial, ModuleCatalog.Analyzers.Single(m => m.Stage == 7).Readiness);
         Assert.Equal(ModuleReadiness.Partial, ModuleCatalog.Analyzers.Single(m => m.Stage == 8).Readiness);
         Assert.Equal(ModuleReadiness.Partial, ModuleCatalog.Analyzers.Single(m => m.Stage == 9).Readiness);
-        Assert.All(ModuleCatalog.Analyzers.Where(m => m.Stage > 9), m => Assert.Equal(ModuleReadiness.Planned, m.Readiness));
+        Assert.Equal(ModuleReadiness.Partial, ModuleCatalog.Analyzers.Single(m => m.Stage == 10).Readiness);
+        Assert.All(ModuleCatalog.Analyzers.Where(m => m.Stage > 10), m => Assert.Equal(ModuleReadiness.Planned, m.Readiness));
         Assert.All(ModuleCatalog.Foundation, m => Assert.Equal(ModuleReadiness.Ready, m.Readiness));
     }
 

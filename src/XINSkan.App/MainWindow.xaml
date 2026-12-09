@@ -21,6 +21,8 @@
     <DataTemplate DataType="{x:Type vm:TimelineViewModel}"><views:TimelineView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:ReportsViewModel}"><views:ReportsView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:PlannedModuleViewModel}"><views:PlannedModuleView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:NetworkViewModel}"><views:SectionPageView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:DatabaseViewModel}"><views:SectionPageView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><views:SettingsView /></DataTemplate>
   </Window.Resources>
 

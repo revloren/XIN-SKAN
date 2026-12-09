@@ -7,12 +7,12 @@ namespace XINSkan.Storage;
 /// <remarks>
 /// The specification's FileEvents and ExecutionEvents tables are views over Evidence filtered by event type,
 /// so each fact is stored once. Version 2 (stage 7) adds the correlation tables, version 3 (stage 9) the signature
-/// match columns of Findings and the SignatureDatabases table; network and report tables are added by the stages
-/// that produce them (see docs/STORAGE.md).
+/// match columns of Findings and the SignatureDatabases table, version 4 (stage 10) the network views; report
+/// tables are added by the stage that produces them (see docs/STORAGE.md).
 /// </remarks>
 internal static class Schema
 {
-    public const int Version = 3;
+    public const int Version = 4;
 
     public const string Create = """
         PRAGMA foreign_keys = ON;
@@ -192,6 +192,49 @@ internal static class Schema
         CREATE VIEW ExecutionEvents AS
             SELECT * FROM Evidence
             WHERE EventType IN ('Executed', 'ExecutedLikely', 'Loaded');
+
+        -- Network Monitor (stage 10): the specification's network tables are views over its records.
+        CREATE VIEW NetworkEvents AS
+            SELECT * FROM Evidence WHERE SourceKind = 'Network';
+
+        CREATE VIEW NetworkConnections AS
+            SELECT EvidenceId, InvestigationId, RecordedPath AS ProcessPath, FileName AS ProcessName,
+                   CAST(json_extract(Attributes, '$."Net.Pid"') AS INTEGER) AS Pid,
+                   json_extract(Attributes, '$."Net.Protocol"') AS Protocol,
+                   json_extract(Attributes, '$."Net.Local"') AS LocalEndpoint,
+                   json_extract(Attributes, '$."Net.RemoteAddress"') AS RemoteAddress,
+                   CAST(json_extract(Attributes, '$."Net.RemotePort"') AS INTEGER) AS RemotePort,
+                   json_extract(Attributes, '$."Net.State"') AS State,
+                   json_extract(Attributes, '$."Net.FirstSeen"') AS FirstSeenUtc,
+                   json_extract(Attributes, '$."Net.LastSeen"') AS LastSeenUtc,
+                   CAST(json_extract(Attributes, '$."Net.Duration"') AS INTEGER) AS ObservedSeconds,
+                   json_extract(Attributes, '$."Net.Seen"') AS Seen
+            FROM Evidence WHERE SourceKind = 'Network' AND json_extract(Attributes, '$."Net.Kind"') = 'connection';
+
+        CREATE VIEW NetworkApplications AS
+            SELECT EvidenceId, InvestigationId, RecordedPath AS ProcessPath, FileName AS ProcessName,
+                   CAST(json_extract(Attributes, '$."Net.Pid"') AS INTEGER) AS Pid,
+                   json_extract(Attributes, '$."Net.Signature"') AS Signature,
+                   CAST(json_extract(Attributes, '$."Net.RemoteEndpoints"') AS INTEGER) AS RemoteEndpoints,
+                   json_extract(Attributes, '$."Net.RemotePorts"') AS RemotePorts,
+                   json_extract(Attributes, '$."Net.Listening"') AS Listening,
+                   json_extract(Attributes, '$."Net.BytesSent"') AS BytesSent,
+                   json_extract(Attributes, '$."Net.BytesReceived"') AS BytesReceived,
+                   json_extract(Attributes, '$."Net.LastSeen"') AS LastSeenUtc,
+                   json_extract(Attributes, '$."Net.Suspicion"') AS Suspicion,
+                   Confidence
+            FROM Evidence WHERE SourceKind = 'Network' AND json_extract(Attributes, '$."Net.Kind"') = 'application';
+
+        CREATE VIEW TrafficStatistics AS
+            SELECT EvidenceId, InvestigationId, FileName AS Interface,
+                   json_extract(Attributes, '$."Net.InterfaceType"') AS InterfaceType,
+                   json_extract(Attributes, '$."Net.Status"') AS Status,
+                   CAST(json_extract(Attributes, '$."Net.BytesSentTotal"') AS INTEGER) AS BytesSentTotal,
+                   CAST(json_extract(Attributes, '$."Net.BytesReceivedTotal"') AS INTEGER) AS BytesReceivedTotal,
+                   CAST(json_extract(Attributes, '$."Net.BytesSentDuring"') AS INTEGER) AS BytesSentDuring,
+                   CAST(json_extract(Attributes, '$."Net.BytesReceivedDuring"') AS INTEGER) AS BytesReceivedDuring,
+                   json_extract(Attributes, '$."Net.Traffic.Source"') AS CounterSource
+            FROM Evidence WHERE SourceKind = 'Network' AND json_extract(Attributes, '$."Net.Kind"') = 'interface';
 
         CREATE TRIGGER Evidence_NoUpdate BEFORE UPDATE ON Evidence
             BEGIN SELECT RAISE(ABORT, 'Evidence is immutable'); END;

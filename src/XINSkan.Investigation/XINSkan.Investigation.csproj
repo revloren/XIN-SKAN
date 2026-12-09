@@ -16,5 +16,6 @@
     <ProjectReference Include="..\XINSkan.Correlation\XINSkan.Correlation.csproj" />
     <ProjectReference Include="..\XINSkan.Signatures\XINSkan.Signatures.csproj" />
     <ProjectReference Include="..\XINSkan.Analyzers.Minecraft\XINSkan.Analyzers.Minecraft.csproj" />
+    <ProjectReference Include="..\XINSkan.Analyzers.Network\XINSkan.Analyzers.Network.csproj" />
   </ItemGroup>
 </Project>

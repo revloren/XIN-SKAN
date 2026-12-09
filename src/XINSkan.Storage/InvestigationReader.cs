@@ -333,6 +333,11 @@ public sealed class InvestigationReader : IDisposable
         {
             StorageView.FileEvents => "SELECT COUNT(*) FROM FileEvents;",
             StorageView.ExecutionEvents => "SELECT COUNT(*) FROM ExecutionEvents;",
+            _ when SchemaVersion() < 4 => "SELECT 0;", // network views exist from schema 4
+            StorageView.NetworkEvents => "SELECT COUNT(*) FROM NetworkEvents;",
+            StorageView.NetworkConnections => "SELECT COUNT(*) FROM NetworkConnections;",
+            StorageView.NetworkApplications => "SELECT COUNT(*) FROM NetworkApplications;",
+            StorageView.TrafficStatistics => "SELECT COUNT(*) FROM TrafficStatistics;",
             _ => throw new ArgumentOutOfRangeException(nameof(view)),
         };
         return (long)cmd.ExecuteScalar()!;
@@ -347,4 +352,8 @@ public enum StorageView
 {
     FileEvents,
     ExecutionEvents,
+    NetworkEvents,
+    NetworkConnections,
+    NetworkApplications,
+    TrafficStatistics,
 }

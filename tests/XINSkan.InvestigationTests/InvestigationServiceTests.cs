@@ -186,6 +186,38 @@ public sealed class InvestigationServiceTests : IDisposable
         Assert.True(outcome.OutputLocation.OnInvestigatedVolume);
     }
 
+    private sealed class OneConnection : XINSkan.Analyzers.Network.INetworkSource
+    {
+        public IReadOnlyList<XINSkan.Analyzers.Network.InterfaceEntry> Interfaces() =>
+            [new("{e}", "Ethernet", "Test NIC", "Ethernet", "Up", 1_000_000_000, ["10.0.0.5"], 1000, 2000)];
+
+        public IReadOnlyList<XINSkan.Analyzers.Network.SocketEntry> Sockets() =>
+            [new(XINSkan.Analyzers.Network.NetworkProtocol.Tcp, "10.0.0.5", 50000, "203.0.113.7", 25565, "Established", 4242)];
+
+        public XINSkan.Analyzers.Network.ProcessEntry? Process(int pid) => new(pid, @"C:\Program Files\Java\bin\javaw.exe", DateTimeOffset.UtcNow.AddMinutes(-5));
+    }
+
+    [Fact]
+    public async Task The_network_monitor_runs_only_with_consent_and_is_audited()
+    {
+        var platform = Platform() with { Network = new OneConnection() };
+        var request = new InvestigationRequest { OutputRoot = _out, FileHunter = Options, Network = new() { Samples = 2, Interval = TimeSpan.Zero } };
+
+        var without = await new InvestigationService(platform, (o, i) => new FileStore(o, i), TimeProvider.System, "test-1.0").RunAsync(request, null, CancellationToken.None);
+        Assert.Equal(ModuleState.Skipped, without.Run.Modules.Single(m => m.ModuleId == "network").State);
+        Assert.DoesNotContain(ReadAudit(without.Folder), a => a.Action == "read-network");
+
+        var with = await new InvestigationService(platform, (o, i) => new FileStore(o, i), TimeProvider.System, "test-1.0").RunAsync(
+            request with { Consents = [(Consent.NetworkMonitoring, "Владелец ПК", "Разрешаю наблюдать соединения 30 секунд")] }, null, CancellationToken.None);
+        var network = with.Run.Modules.Single(m => m.ModuleId == "network");
+        Assert.Equal(ModuleState.Completed, network.State);
+        Assert.Equal(3, network.EvidenceCount); // interface, application, connection
+        var audit = ReadAudit(with.Folder);
+        Assert.Contains(audit, a => a.Action == "consent" && a.Target == nameof(Consent.NetworkMonitoring));
+        Assert.Single(audit, a => a.Action == "read-network" && a.Target == "tcp/udp tables"); // repeated snapshots are not logged one by one
+        Assert.Empty(with.SelfCheck);
+    }
+
     [Fact]
     public void Investigated_volumes_are_derived_from_every_scanned_root()
     {

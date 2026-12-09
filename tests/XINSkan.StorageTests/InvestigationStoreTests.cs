@@ -142,7 +142,7 @@ public sealed class InvestigationStoreTests : IDisposable
         var info = reader.ReadInfo();
         Assert.Equal(id, info.InvestigationId);
         Assert.Equal("Тестовый оператор", info.Operator);
-        Assert.Equal(3, reader.SchemaVersion());
+        Assert.Equal(4, reader.SchemaVersion());
         Assert.Null(reader.ReadCorrelationRun()); // correlation not written: none is reported
         Assert.Empty(reader.ReadFindings());
     }
@@ -420,6 +420,52 @@ public sealed class InvestigationStoreTests : IDisposable
         using var reader = InvestigationReader.Open(store.DatabasePath);
         Assert.Equal(1, reader.Count(StorageView.FileEvents));
         Assert.Equal(1, reader.Count(StorageView.ExecutionEvents));
+    }
+
+    [Fact]
+    public async Task Network_records_appear_in_the_specification_tables()
+    {
+        var (_, store, id) = NewStore();
+        Evidence Net(int i, string kind, EvidenceEventType type, Dictionary<string, string> attrs) => Rich(id, "network", i) with
+        {
+            Source = new SourceRef(EvidenceSourceKind.Network, "network-tables", "xinskan-network", "1"),
+            EventType = type,
+            Attributes = new Dictionary<string, string>(attrs) { ["Net.Kind"] = kind },
+        };
+        await store.AddEvidenceAsync(Net(1, "connection", EvidenceEventType.Observed, new() { ["Net.Pid"] = "4242", ["Net.RemoteAddress"] = "203.0.113.7", ["Net.RemotePort"] = "25565", ["Net.Duration"] = "28" }), CancellationToken.None);
+        await store.AddEvidenceAsync(Net(2, "application", EvidenceEventType.Executed, new() { ["Net.Pid"] = "4242", ["Net.RemoteEndpoints"] = "3", ["Net.BytesSent"] = "недоступно" }), CancellationToken.None);
+        await store.AddEvidenceAsync(Net(3, "interface", EvidenceEventType.Observed, new() { ["Net.BytesSentTotal"] = "123456789012", ["Net.BytesSentDuring"] = "4096" }), CancellationToken.None);
+        await store.AddEvidenceAsync(Rich(id, "history", 4), CancellationToken.None);
+        store.Dispose();
+
+        using (var reader = InvestigationReader.Open(store.DatabasePath))
+        {
+            Assert.Equal(3, reader.Count(StorageView.NetworkEvents));
+            Assert.Equal(1, reader.Count(StorageView.NetworkConnections));
+            Assert.Equal(1, reader.Count(StorageView.NetworkApplications));
+            Assert.Equal(1, reader.Count(StorageView.TrafficStatistics));
+            Assert.Equal(1, reader.Count(StorageView.ExecutionEvents)); // a running process is a trace of execution
+        }
+
+        using var c = new SqliteConnection($"Data Source={store.DatabasePath};Mode=ReadOnly;Pooling=False");
+        c.Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "SELECT Pid, RemoteAddress, RemotePort, ObservedSeconds FROM NetworkConnections;";
+        using (var r = cmd.ExecuteReader())
+        {
+            Assert.True(r.Read());
+            Assert.Equal(4242L, r.GetInt64(0));
+            Assert.Equal("203.0.113.7", r.GetString(1));
+            Assert.Equal(25565L, r.GetInt64(2));
+            Assert.Equal(28L, r.GetInt64(3));
+        }
+
+        using var t = c.CreateCommand();
+        t.CommandText = "SELECT BytesSentTotal, BytesSentDuring FROM TrafficStatistics;";
+        using var tr = t.ExecuteReader();
+        Assert.True(tr.Read());
+        Assert.Equal(123456789012L, tr.GetInt64(0));
+        Assert.Equal(4096L, tr.GetInt64(1));
     }
 
     [Fact]

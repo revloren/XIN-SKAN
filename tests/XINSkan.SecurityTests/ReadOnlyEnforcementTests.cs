@@ -32,6 +32,8 @@ public class ReadOnlyEnforcementTests
         Assert.Contains("T:System.IO.File", Banned.Types);
         Assert.Contains("T:System.IO.FileStream", Banned.Types);
         Assert.Contains("T:System.Diagnostics.Process", Banned.Types);
+        Assert.Contains("T:System.Net.Sockets.Socket", Banned.Types); // connections are observed, never opened
+        Assert.Contains("T:System.Net.Http.HttpClient", Banned.Types);
         Assert.Contains("M:System.IO.Directory.Delete(System.String,System.Boolean)", Banned.Members);
         Assert.Contains("M:Microsoft.Win32.RegistryKey.SetValue(System.String,System.Object)", Banned.Members);
         Assert.Contains("M:Microsoft.Win32.RegistryKey.OpenSubKey(System.String,System.Boolean)", Banned.Members);
@@ -47,6 +49,13 @@ public class ReadOnlyEnforcementTests
             typeof(Process).Assembly,
             typeof(FileSystemWatcher).Assembly,
             typeof(RegistryKey).Assembly,
+            typeof(System.Net.Http.HttpClient).Assembly,
+            typeof(System.Net.Sockets.Socket).Assembly,
+            typeof(System.Net.Sockets.TcpClient).Assembly,
+            typeof(System.Net.WebClient).Assembly,
+            typeof(System.Net.WebRequest).Assembly,
+            typeof(System.Net.NetworkInformation.Ping).Assembly,
+            typeof(System.Net.Dns).Assembly,
         ]);
 
         var unknown = Banned.Entries.Select(e => e.Id).Where(id => !surface.Contains(id)).ToList();
@@ -120,7 +129,8 @@ public class ReadOnlyEnforcementTests
 
         // Open for reading, query/read device data, read volume and file information, verify a signature offline.
         Assert.Subset(
-            new HashSet<string>(StringComparer.Ordinal) { "CreateFileW", "DeviceIoControl", "GetVolumeInformationW", "GetFileInformationByHandle", "WinVerifyTrust", "RegQueryInfoKeyW", "QueryDosDeviceW", "EvtQuery", "EvtNext", "EvtRender", "EvtClose" },
+            new HashSet<string>(StringComparer.Ordinal) { "CreateFileW", "DeviceIoControl", "GetVolumeInformationW", "GetFileInformationByHandle", "WinVerifyTrust", "RegQueryInfoKeyW", "QueryDosDeviceW", "EvtQuery", "EvtNext", "EvtRender", "EvtClose",
+                "GetExtendedTcpTable", "GetExtendedUdpTable", "OpenProcess", "QueryFullProcessImageNameW", "GetProcessTimes" },
             entryPoints);
         Assert.NotEmpty(entryPoints);
     }
@@ -134,6 +144,7 @@ public class ReadOnlyEnforcementTests
         Assert.Equal(0x8000_0000u, Const("GenericRead")); // GENERIC_READ only
         Assert.Equal(0x7u, Const("ShareAll")); // FILE_SHARE_READ | WRITE | DELETE
         Assert.Equal(3u, Const("OpenExisting")); // never CREATE_* or TRUNCATE_EXISTING
+        Assert.Equal(0x1000u, Const("ProcessQueryLimitedInformation")); // processes: name and times only, no memory, no control
     }
 
     private static IEnumerable<MethodInfo> NativeImports(Assembly asm) =>

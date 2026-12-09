@@ -72,6 +72,17 @@ M:System.IO.RandomAccess.SetLength(Microsoft.Win32.SafeHandles.SafeFileHandle,Sy
 # Processes: XIN SKAN never starts, stops or signals other processes (no cleaners, no fsutil, no taskkill).
 T:System.Diagnostics.Process;Analyzers must not start or stop processes
 
+# Network: XIN SKAN reads the system's connection tables but never sends anything (Network Monitor, TZ 12.3).
+T:System.Net.Http.HttpClient;No outbound requests during an investigation
+T:System.Net.Http.HttpClientHandler;No outbound requests during an investigation
+T:System.Net.Sockets.Socket;No sockets: connections are observed, never opened
+T:System.Net.Sockets.TcpClient;No sockets: connections are observed, never opened
+T:System.Net.Sockets.UdpClient;No sockets: connections are observed, never opened
+T:System.Net.WebClient;No outbound requests during an investigation
+T:System.Net.WebRequest;No outbound requests during an investigation
+T:System.Net.NetworkInformation.Ping;Sends packets
+T:System.Net.Dns;Name resolution is network activity
+
 # Registry: only the read-only OpenSubKey(string) is allowed.
 M:Microsoft.Win32.RegistryKey.OpenSubKey(System.String,System.Boolean);Can open for writing; use OpenSubKey(string)
 M:Microsoft.Win32.RegistryKey.OpenSubKey(System.String,Microsoft.Win32.RegistryKeyPermissionCheck);Can open for writing

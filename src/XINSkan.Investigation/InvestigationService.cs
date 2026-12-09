@@ -48,6 +48,9 @@ public sealed record PlatformServices(
     /// <summary>Windows event logs for the Execution Engine.</summary>
     public IEventLogSource EventLogs { get; init; } = NoEventLogs.Instance;
 
+    /// <summary>Live network tables for the Network Monitor (used only with the owner's consent).</summary>
+    public XINSkan.Analyzers.Network.INetworkSource Network { get; init; } = XINSkan.Analyzers.Network.NoNetworkSource.Instance;
+
     /// <summary>The read-only Windows implementations, for the system XIN SKAN runs on.</summary>
     [SupportedOSPlatform("windows")]
     public static PlatformServices ForWindows() => new(
@@ -64,6 +67,7 @@ public sealed record PlatformServices(
         CurrentUser = WindowsRegistryView.CurrentUser,
         VolumeDirectory = WindowsVolumeDirectory.Instance,
         EventLogs = WindowsEventLogSource.Instance,
+        Network = WindowsNetworkSource.Instance,
     };
 }
 
@@ -93,6 +97,9 @@ public sealed record InvestigationRequest
     /// "signatures" folder next to the application. Without a valid update the built-in database is used.
     /// </summary>
     public string? SignatureUpdateFolder { get; init; }
+
+    /// <summary>How long and how often the Network Monitor reads the connection tables (only with consent).</summary>
+    public XINSkan.Analyzers.Network.NetworkOptions Network { get; init; } = new();
 }
 
 /// <summary>Result of one investigation, as written to its folder.</summary>
@@ -213,6 +220,9 @@ public sealed class InvestigationService(PlatformServices platform, StoreFactory
                         lister,
                         files),
                     new EventLogAnalyzer(HistoryOptions.From(hunter), new AuditingEventLogSource(platform.EventLogs, audit), platform.VolumeDirectory),
+
+                    // Last: it watches connections for a while, and is skipped without the owner's consent.
+                    new XINSkan.Analyzers.Network.NetworkMonitorAnalyzer(request.Network, new AuditingNetworkSource(platform.Network, audit), platform.Signatures),
                 ];
 
                 var runner = new InvestigationRunner(counting, permissions, time, progress);

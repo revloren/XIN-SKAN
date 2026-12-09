@@ -161,3 +161,52 @@ public sealed class AuditingEventLogSource(IEventLogSource inner, AuditLogger lo
 
     public DateTimeOffset? Oldest(string channel) => inner.Oldest(channel);
 }
+
+/// <summary>The live network tables of the system XIN SKAN runs on (read-only queries, see NetworkTables).</summary>
+[SupportedOSPlatform("windows")]
+public sealed class WindowsNetworkSource : XINSkan.Analyzers.Network.INetworkSource
+{
+    public static readonly WindowsNetworkSource Instance = new();
+
+    public IReadOnlyList<XINSkan.Analyzers.Network.InterfaceEntry> Interfaces() =>
+        XINSkan.Platform.Windows.Network.NetworkTables.Interfaces()
+            .Select(i => new XINSkan.Analyzers.Network.InterfaceEntry(i.Id, i.Name, i.Description, i.Kind, i.Status, i.Speed, i.Addresses, i.BytesSent, i.BytesReceived))
+            .ToList();
+
+    public IReadOnlyList<XINSkan.Analyzers.Network.SocketEntry> Sockets() =>
+        XINSkan.Platform.Windows.Network.NetworkTables.Sockets()
+            .Select(s => new XINSkan.Analyzers.Network.SocketEntry(s.Tcp ? XINSkan.Analyzers.Network.NetworkProtocol.Tcp : XINSkan.Analyzers.Network.NetworkProtocol.Udp, s.LocalAddress, s.LocalPort, s.RemoteAddress, s.RemotePort, s.State, s.Pid))
+            .ToList();
+
+    public XINSkan.Analyzers.Network.ProcessEntry? Process(int pid)
+    {
+        var (path, start) = XINSkan.Platform.Windows.Network.NetworkTables.Process(pid);
+        return new XINSkan.Analyzers.Network.ProcessEntry(pid, path, start);
+    }
+}
+
+/// <summary>Writes the network-table queries to the audit log (what was read, never any content).</summary>
+public sealed class AuditingNetworkSource(XINSkan.Analyzers.Network.INetworkSource inner, AuditLogger log) : XINSkan.Analyzers.Network.INetworkSource
+{
+    private int _socketReads;
+
+    public IReadOnlyList<XINSkan.Analyzers.Network.InterfaceEntry> Interfaces()
+    {
+        var r = inner.Interfaces();
+        log.Record("read-network", "interfaces", "GetAllNetworkInterfaces/GetIPStatistics (query only)", $"ok ({r.Count})", null);
+        return r;
+    }
+
+    public IReadOnlyList<XINSkan.Analyzers.Network.SocketEntry> Sockets()
+    {
+        var r = inner.Sockets();
+        if (_socketReads++ == 0)
+        {
+            log.Record("read-network", "tcp/udp tables", "GetExtendedTcpTable/GetExtendedUdpTable (query only)", $"ok ({r.Count})", "repeated for each snapshot; only the first read is logged");
+        }
+
+        return r;
+    }
+
+    public XINSkan.Analyzers.Network.ProcessEntry? Process(int pid) => inner.Process(pid);
+}

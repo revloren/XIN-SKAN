@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Runtime.Versioning;
 using System.Text;
 using XINSkan.Analyzers.FileHunter;
+using XINSkan.Core.Permissions;
 using XINSkan.Core.Pipeline;
 using XINSkan.Investigation;
 using XINSkan.Models;
@@ -14,7 +15,7 @@ using XINSkan.Storage;
 namespace XINSkan.Cli;
 
 /// <summary>
-/// xinskan investigate --output &lt;folder&gt; [--extra &lt;folder&gt;]... [--operator &lt;name&gt;]
+/// xinskan investigate --output &lt;folder&gt; [--extra &lt;folder&gt;]... [--operator &lt;name&gt;] [--network-consent &lt;owner&gt; [--network-seconds N]]
 /// xinskan verify &lt;investigation folder&gt;
 /// Exit codes: 0 done, 1 done with module errors or skipped modules, 2 failed or broken, 3 cancelled, 64 usage.
 /// </summary>
@@ -52,7 +53,10 @@ internal static class Program
         Console.Error.WriteLine("""
             Использование:
               xinskan investigate --output <папка> [--extra <папка>]... [--operator <имя>]
+                                  [--network-consent <кто разрешил> [--network-seconds <секунд, 2–600>]]
                   Новая проверка. Результаты записываются в новую подпапку <папка>; исследуемые данные не изменяются.
+                  Сетевые соединения наблюдаются только с согласия владельца компьютера (--network-consent):
+                  какие программы с какими адресами соединены; содержимое не читается.
               xinskan verify <папка проверки>
                   Проверяет манифест, цепочку журнала аудита и базу сохранённой проверки.
               xinskan signatures [<папка обновления>]
@@ -66,6 +70,8 @@ internal static class Program
     {
         string? output = null;
         string? @operator = null;
+        string? networkOwner = null;
+        var networkSeconds = 30;
         var extra = new List<string>();
         for (var i = 0; i < args.Length; i++)
         {
@@ -80,6 +86,13 @@ internal static class Program
                     break;
                 case "--operator" when hasValue:
                     @operator = args[++i];
+                    break;
+                case "--network-consent" when hasValue && !string.IsNullOrWhiteSpace(args[i + 1]):
+                    networkOwner = args[++i].Trim();
+                    break;
+                case "--network-seconds" when hasValue && int.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) && seconds is >= 2 and <= 600:
+                    networkSeconds = seconds;
+                    i++;
                     break;
                 default:
                     Console.Error.WriteLine($"Непонятный аргумент: {args[i]}");
@@ -113,6 +126,10 @@ internal static class Program
             OutputRoot = output,
             FileHunter = FileHunterOptions.ForCurrentSystem(extra),
             Operator = @operator,
+            Consents = networkOwner is null
+                ? []
+                : [(Consent.NetworkMonitoring, networkOwner, $"Разрешено наблюдать сетевые соединения в течение {networkSeconds} с: программы, адреса и порты, без содержимого.")],
+            Network = new XINSkan.Analyzers.Network.NetworkOptions { Samples = Math.Max(1, networkSeconds / 2), Interval = TimeSpan.FromSeconds(2) },
         };
 
         var location = OutputLocationPolicy.Assess(output, InvestigationService.InvestigatedVolumes(request.FileHunter));

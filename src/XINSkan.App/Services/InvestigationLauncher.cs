@@ -1,5 +1,6 @@
 using System.Reflection;
 using XINSkan.Analyzers.FileHunter;
+using XINSkan.Core.Permissions;
 using XINSkan.Core.Pipeline;
 using XINSkan.Investigation;
 using XINSkan.Storage;
@@ -12,7 +13,8 @@ public static class InvestigationLauncher
     public static string ToolVersion =>
         typeof(InvestigationLauncher).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
 
-    public static Task<InvestigationOutcome> RunAsync(string outputRoot, string? operatorName, IProgress<ModuleProgress> progress, CancellationToken cancellationToken)
+    /// <param name="networkConsentBy">Who allowed the Network Monitor to watch connections; null — it is skipped.</param>
+    public static Task<InvestigationOutcome> RunAsync(string outputRoot, string? operatorName, string? networkConsentBy, IProgress<ModuleProgress> progress, CancellationToken cancellationToken)
     {
         var service = new InvestigationService(
             PlatformServices.ForWindows(),
@@ -25,6 +27,9 @@ public static class InvestigationLauncher
             OutputRoot = outputRoot,
             FileHunter = FileHunterOptions.ForCurrentSystem(),
             Operator = operatorName,
+            Consents = string.IsNullOrWhiteSpace(networkConsentBy)
+                ? []
+                : [(Consent.NetworkMonitoring, networkConsentBy.Trim(), "Разрешено наблюдать сетевые соединения в течение 30 с: программы, адреса и порты, без содержимого.")],
         };
 
         // The scan runs on the thread pool; progress is posted back by the caller's Progress<T>.
