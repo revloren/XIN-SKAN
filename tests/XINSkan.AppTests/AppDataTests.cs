@@ -37,7 +37,7 @@ public sealed class AppDataTests : IDisposable
             },
             new ModuleResult
             {
-                ModuleId = "amcache", State = ModuleState.Failed, Reason = "The module stopped with an unexpected error: InvalidDataException.",
+                ModuleId = "amcache", State = ModuleState.Failed, Reason = "Модуль остановлен из-за непредвиденной ошибки: InvalidDataException.",
                 Errors = [new ModuleError("damaged hive", "System.IO.InvalidDataException", "Void Read(System.String)")],
             },
         };

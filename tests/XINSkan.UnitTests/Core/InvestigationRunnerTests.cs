@@ -126,7 +126,7 @@ public class InvestigationRunnerTests
         Assert.Equal(ModuleState.Cancelled, result.Modules[0].State);
         Assert.Equal(2, result.Modules[0].EvidenceCount);
         Assert.Equal(ModuleState.Cancelled, result.Modules[1].State);
-        Assert.Contains("before this module started", result.Modules[1].Reason, StringComparison.Ordinal);
+        Assert.Contains("до запуска этого модуля", result.Modules[1].Reason, StringComparison.Ordinal);
         Assert.Equal(new[] { "a.jar", "b.jar" }, _sink.Evidence.Select(e => e.Target.FileName));
         Assert.Equal(2, _sink.Checkpoints.Count);
         Assert.False(_sink.CheckpointTokenWasCancellable, "Checkpoints must not be cancellable, or a cancelled run would lose data.");

@@ -34,6 +34,12 @@ public sealed class SrumDatabase
 
     public List<SrumUsage> Usage { get; } = [];
 
+    /// <summary>The database has the application resource usage table (absent on some editions).</summary>
+    public bool HasUsageTable { get; private set; }
+
+    /// <summary>The database has the network data usage table (Windows Server keeps none).</summary>
+    public bool HasNetworkTable { get; private set; }
+
     public List<SrumNetwork> Network { get; } = [];
 
     public List<string> Problems { get; } = [];
@@ -74,6 +80,8 @@ public sealed class SrumDatabase
             }
         }
 
+        srum.HasUsageTable = db.Tables.ContainsKey(ResourceUsageTable);
+        srum.HasNetworkTable = db.Tables.ContainsKey(NetworkUsageTable);
         if (db.Tables.TryGetValue(ResourceUsageTable, out var usage))
         {
             foreach (var r in db.Records(usage, MaxRowsPerTable))
@@ -88,10 +96,6 @@ public sealed class SrumDatabase
                     (r.AsInteger("ForegroundBytesRead") ?? 0) + (r.AsInteger("BackgroundBytesRead") ?? 0),
                     (r.AsInteger("ForegroundBytesWritten") ?? 0) + (r.AsInteger("BackgroundBytesWritten") ?? 0)));
             }
-        }
-        else
-        {
-            srum.Problems.Add("Нет таблицы использования ресурсов приложениями (Application Resource Usage).");
         }
 
         if (!includeNetwork)
@@ -110,10 +114,6 @@ public sealed class SrumDatabase
                 srum.Network.Add(new SrumNetwork(r.AsInteger("AutoIncId") ?? 0, r.OleDate("TimeStamp"), (int)app, (int)(r.AsInteger("UserId") ?? 0),
                     r.AsInteger("InterfaceLuid") ?? 0, r.AsInteger("BytesSent") ?? 0, r.AsInteger("BytesRecvd") ?? 0));
             }
-        }
-        else
-        {
-            srum.Problems.Add("Нет таблицы сетевого трафика приложений (Network Data Usage).");
         }
 
         srum.Problems.AddRange(db.Problems);

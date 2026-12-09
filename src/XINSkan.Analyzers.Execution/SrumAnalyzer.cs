@@ -120,6 +120,16 @@ public sealed class SrumAnalyzer(HistoryOptions options, IProtectedFileSource fi
             limitations.Add(new Limitation("SRUM.DIRTY", "База открыта службой и не закрыта чисто: изменения, которые ещё лежат в журналах SRU*.log, не применяются (XIN SKAN не пишет журналы восстановления), поэтому последние записи могут отсутствовать или быть неполными."));
         }
 
+        if (!srum.HasUsageTable)
+        {
+            limitations.Add(new Limitation("SRUM.NO_USAGE_TABLE", "В базе нет таблицы использования ресурсов приложениями: в этой редакции Windows SRUM её не ведёт."));
+        }
+
+        if (network && !srum.HasNetworkTable)
+        {
+            limitations.Add(new Limitation("SRUM.NO_NETWORK_TABLE", "В базе нет таблицы сетевого трафика приложений: в этой редакции Windows (например, Windows Server) SRUM её не ведёт."));
+        }
+
         if (srum.Problems.Count > 0)
         {
             limitations.Add(new Limitation("SRUM.PARSE", $"Проблем разбора: {srum.Problems.Count}. Первая: {srum.Problems[0]}"));

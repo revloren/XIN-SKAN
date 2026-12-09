@@ -217,7 +217,7 @@ public sealed class SrumAnalyzerTests
         Assert.Equal(16183, c.ItemsRead);
         Assert.Contains(c.Limitations, l => l.Code == "SRUM.NETWORK_NO_CONSENT");
         Assert.Contains(c.Limitations, l => l.Code == "SRUM.MEANING");
-        Assert.DoesNotContain(c.Limitations, l => l.Code == "SRUM.DIRTY"); // the sample was closed cleanly
+        Assert.DoesNotContain(c.Limitations, l => l.Code is "SRUM.DIRTY" or "SRUM.NO_NETWORK_TABLE" or "SRUM.PARSE"); // closed cleanly, all tables present
 
         var consented = await Run(files, networkConsent: true);
         Assert.Equal(16183 + 1840, Assert.Single(consented.Coverage).ItemsRead);

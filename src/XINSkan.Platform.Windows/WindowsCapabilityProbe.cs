@@ -33,14 +33,14 @@ public sealed class WindowsCapabilityProbe : ICapabilityProbe
         Capability.SystemRegistryHives => ProbeSystemRegistry(),
         Capability.OtherUserProfiles => ProbeOtherProfiles(),
         Capability.SecurityEventLog => ProbeSecurityLog(),
-        _ => new CapabilityState(capability, false, "Unknown capability."),
+        _ => new CapabilityState(capability, false, "Неизвестная возможность."),
     };
 
     private static CapabilityState ProbeAdministrator()
     {
         using var identity = WindowsIdentity.GetCurrent();
         var admin = new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
-        return new CapabilityState(Capability.Administrator, admin, admin ? "The process is elevated." : "The process is not running as administrator.");
+        return new CapabilityState(Capability.Administrator, admin, admin ? "Программа запущена с правами администратора." : "Нет прав администратора: программа запущена без повышения прав.");
     }
 
     private CapabilityState ProbeRawVolume()
@@ -50,7 +50,7 @@ public sealed class WindowsCapabilityProbe : ICapabilityProbe
             using var volume = VolumeReader.Open(_systemDrive);
             Span<byte> boot = stackalloc byte[512];
             var read = volume.Read(0, boot);
-            return new CapabilityState(Capability.RawVolumeRead, read == 512, read == 512 ? $"Volume {_systemDrive} can be read sector by sector." : "The boot sector could not be read.");
+            return new CapabilityState(Capability.RawVolumeRead, read == 512, read == 512 ? $"Том {_systemDrive} читается по секторам." : "Загрузочный сектор тома не прочитан.");
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or Win32Exception)
         {
@@ -65,11 +65,11 @@ public sealed class WindowsCapabilityProbe : ICapabilityProbe
             using var volume = VolumeReader.Open(_systemDrive);
             Span<byte> data = stackalloc byte[80];
             SafeIoControl.Invoke(volume.Handle, AllowedIoControl.QueryUsnJournal, default, data);
-            return new CapabilityState(Capability.UsnJournalRead, true, $"The change journal of {_systemDrive} is active and readable.");
+            return new CapabilityState(Capability.UsnJournalRead, true, $"Журнал изменений тома {_systemDrive} включён и читается.");
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode is ErrorJournalNotActive or ErrorJournalDeleteInProgress)
         {
-            return new CapabilityState(Capability.UsnJournalRead, false, $"The change journal of {_systemDrive} is not active (Win32 error {ex.NativeErrorCode}).");
+            return new CapabilityState(Capability.UsnJournalRead, false, $"Журнал изменений тома {_systemDrive} не включён (ошибка Win32 {ex.NativeErrorCode}).");
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or Win32Exception)
         {
@@ -84,7 +84,7 @@ public sealed class WindowsCapabilityProbe : ICapabilityProbe
             // BAM user settings are readable only by SYSTEM and Administrators: a good indicator for protected system keys.
             var ok = RegistryReader.KeyExists(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Services\bam\State\UserSettings")
                      || RegistryReader.KeyExists(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Services\bam\UserSettings");
-            return new CapabilityState(Capability.SystemRegistryHives, ok, ok ? "Protected system registry keys are readable." : "BAM keys are absent or not readable.");
+            return new CapabilityState(Capability.SystemRegistryHives, ok, ok ? "Защищённые ключи системного реестра читаются." : "Ключей BAM нет или они не читаются.");
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
         {
@@ -98,11 +98,11 @@ public sealed class WindowsCapabilityProbe : ICapabilityProbe
         try
         {
             _ = EventLog.EventLogQuery.Query("Security", "*", newestFirst: true, max: 1).FirstOrDefault();
-            return new CapabilityState(Capability.SecurityEventLog, true, "The Security log can be queried.");
+            return new CapabilityState(Capability.SecurityEventLog, true, "Журнал безопасности доступен для запросов.");
         }
         catch (System.ComponentModel.Win32Exception ex)
         {
-            return new CapabilityState(Capability.SecurityEventLog, false, $"The Security log cannot be queried: {ex.Message} ({ex.NativeErrorCode}).");
+            return new CapabilityState(Capability.SecurityEventLog, false, $"Журнал безопасности недоступен: {ex.Message} ({ex.NativeErrorCode}).");
         }
     }
 
@@ -121,7 +121,7 @@ public sealed class WindowsCapabilityProbe : ICapabilityProbe
                 .ToList();
             if (others.Count == 0)
             {
-                return new CapabilityState(Capability.OtherUserProfiles, true, "There are no other user profiles on this system.");
+                return new CapabilityState(Capability.OtherUserProfiles, true, "Других профилей пользователей на этом компьютере нет.");
             }
 
             foreach (var profile in others)
@@ -129,7 +129,7 @@ public sealed class WindowsCapabilityProbe : ICapabilityProbe
                 _ = Directory.EnumerateFileSystemEntries(profile).Take(1).ToList();
             }
 
-            return new CapabilityState(Capability.OtherUserProfiles, true, $"{others.Count} other profile(s) are readable.");
+            return new CapabilityState(Capability.OtherUserProfiles, true, $"Других профилей, доступных для чтения: {others.Count}.");
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
         {

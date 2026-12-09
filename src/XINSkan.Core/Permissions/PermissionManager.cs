@@ -47,7 +47,7 @@ public sealed class PermissionSnapshot
     public bool Has(Consent consent) => _consents.ContainsKey(consent);
 
     public CapabilityState Get(Capability capability) =>
-        _capabilities.TryGetValue(capability, out var s) ? s : new CapabilityState(capability, false, "Not probed.");
+        _capabilities.TryGetValue(capability, out var s) ? s : new CapabilityState(capability, false, "Не проверялась.");
 
     /// <summary>Why the requirements are not met, or null when they are.</summary>
     public string? Unmet(AnalyzerRequirements requirements)
@@ -59,7 +59,7 @@ public sealed class PermissionSnapshot
             var state = Get(c);
             if (!state.Available)
             {
-                reasons.Add($"{c}: {state.Reason}");
+                reasons.Add($"Нужно {Describe(c)} ({c}): {state.Reason}");
             }
         }
 
@@ -67,12 +67,23 @@ public sealed class PermissionSnapshot
         {
             if (!Has(c))
             {
-                reasons.Add($"Consent {c} was not given.");
+                reasons.Add($"Владелец не давал согласия ({c}).");
             }
         }
 
         return reasons.Count == 0 ? null : string.Join(" ", reasons);
     }
+
+    private static string Describe(Capability c) => c switch
+    {
+        Capability.Administrator => "право администратора",
+        Capability.RawVolumeRead => "чтение тома по секторам",
+        Capability.UsnJournalRead => "чтение журнала изменений тома",
+        Capability.SystemRegistryHives => "чтение системных кустов реестра",
+        Capability.OtherUserProfiles => "чтение профилей других пользователей",
+        Capability.SecurityEventLog => "чтение журнала безопасности",
+        _ => c.ToString(),
+    };
 
     /// <summary>Optional capabilities that are missing, with reasons; the analyzer must record these as limitations.</summary>
     public IReadOnlyList<CapabilityState> MissingOptional(AnalyzerRequirements requirements)
@@ -123,7 +134,7 @@ public sealed class PermissionManager
             catch (Exception ex)
 #pragma warning restore CA1031
             {
-                state = new CapabilityState(c, false, $"Probe failed: {ex.GetType().Name}: {ex.Message}");
+                state = new CapabilityState(c, false, $"Проверка не удалась (Probe failed): {ex.GetType().Name}: {ex.Message}");
             }
 
             states.Add(state with { Capability = c });

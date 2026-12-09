@@ -421,6 +421,8 @@
 - `XINSkan.ExecutionFormats/Srum.cs` — таблица идентификаторов, использование ресурсов приложениями, сетевой трафик приложений.
 - Модуль `srum`: по записи на программу и пользователя (часовых записей, первая и последняя, ресурсы); отбор программ как в Prefetch/Amcache; трафик — **только с согласием на анализ сети** (ТЗ 12), без согласия таблица не разбирается. Занятая службой база читается с тома по записи MFT.
 - Network Monitor: ограничение «история не разбирается» заменено ссылкой на SRUM.
+- Причины пропусков и сбоев модулей (ядро, проверка прав Windows) теперь по-русски; имя возможности остаётся в скобках.
+- На Windows Server в SRUM нет таблицы сетевого трафика: это ограничение `SRUM.NO_NETWORK_TABLE`, а не повреждение (найдено живым тестом CI).
 - CI: образцы ESE из корпуса plaso (закреплённый коммит и хеши); живой тест на настоящей базе SRUM раннера.
 
 **Файлы.** `src/XINSkan.ExecutionFormats/{Ese.cs,Srum.cs}`, `src/XINSkan.Analyzers.Execution/SrumAnalyzer.cs`, `src/XINSkan.Investigation/InvestigationService.cs`, `src/XINSkan.Analyzers.Network/NetworkMonitorAnalyzer.cs`, `src/XINSkan.App/{Services/ModuleCatalog.cs,ViewModels/ViewModels.cs}`, `src/XINSkan.Reporting/{ReportText.cs,ReportSections.cs}`, `tests/XINSkan.ExecutionTests/{SrumTests.cs,Windows/ExecutionOnWindowsTests.cs}`, `.github/workflows/ci.yml`, `docs/{EXECUTION_ENGINE,NETWORK_MONITOR,FINAL_CHECK,PROGRESS}.md`, `README.md`.

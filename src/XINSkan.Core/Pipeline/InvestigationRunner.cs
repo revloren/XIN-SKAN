@@ -59,7 +59,7 @@ public sealed partial class InvestigationRunner
                 {
                     ModuleId = analyzer.Id,
                     State = ModuleState.Cancelled,
-                    Reason = "The investigation was cancelled before this module started.",
+                    Reason = "Проверка отменена до запуска этого модуля.",
                 };
             }
             else if (_permissions.Unmet(analyzer.Requirements) is { } unmet)
@@ -119,12 +119,12 @@ public sealed partial class InvestigationRunner
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             state = ModuleState.Cancelled;
-            reason = "Cancelled by the operator; records collected before cancellation are kept.";
+            reason = "Отменено оператором; записи, собранные до отмены, сохранены.";
         }
         catch (InvalidEvidenceException ex)
         {
             state = ModuleState.Failed;
-            reason = "The module produced a record that violates the evidence schema and was stopped.";
+            reason = "Модуль создал запись, нарушающую схему свидетельств, и был остановлен (ошибка модуля).";
             errors.Add(new ModuleError(ex.Message, nameof(InvalidEvidenceException)));
         }
 #pragma warning disable CA1031 // Module isolation: any analyzer failure is recorded and the investigation continues.
@@ -132,7 +132,7 @@ public sealed partial class InvestigationRunner
 #pragma warning restore CA1031
         {
             state = ModuleState.Failed;
-            reason = $"The module stopped with an unexpected error: {ex.GetType().Name}.";
+            reason = $"Модуль остановлен из-за непредвиденной ошибки: {ex.GetType().Name}.";
             errors.Add(new ModuleError(ex.Message, ex.GetType().FullName, ex.TargetSite?.ToString()));
         }
         finally

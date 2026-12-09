@@ -206,6 +206,7 @@ public sealed class ExecutionOnWindowsTests(ITestOutputHelper output)
         // The database is held open by the Diagnostic Policy Service: read from the volume (or shared), parsed, never written.
         Assert.True(coverage.Status is CollectionStatus.Collected or CollectionStatus.Partial, $"SRUM: {coverage.Status}");
         Assert.DoesNotContain(coverage.Limitations, l => l.Code is "SRUM.UNREADABLE" or "SRUM.DAMAGED");
+        Assert.DoesNotContain(coverage.Limitations, l => l.Code == "SRUM.PARSE" && l.Text.Contains("Нет таблицы", StringComparison.Ordinal)); // a missing table is a limitation, not damage
         Assert.True(coverage.ItemsRead > 0, "The system's SRUM database has no samples.");
     }
 
