@@ -217,7 +217,7 @@ public sealed class NetworkMonitorTests
     [InlineData("vEthernet (nat)-QoS Packet Scheduler-0000", true)]
     [InlineData("Ethernet 3", false)]
     [InlineData("Беспроводная сеть", false)]
-    public void Filter_driver_bindings_are_not_interfaces(string name, bool filter) => Assert.Equal(filter, NetworkTables.IsFilterBinding(name));
+    public void Filter_driver_bindings_are_not_interfaces(string name, bool filter) => Assert.Equal(filter, InterfaceNames.IsFilterBinding(name));
 
     [Theory]
     [InlineData(@"C:\Users\p\Downloads\x.exe", "папки загрузок")]
@@ -260,7 +260,7 @@ public sealed class NetworkTablesTests(ITestOutputHelper output)
         }
 
         Assert.Contains(interfaces, i => i.Kind == "Loopback");
-        Assert.DoesNotContain(interfaces, i => NetworkTables.IsFilterBinding(i.Name)); // seen on the CI runner before the filter
+        Assert.DoesNotContain(interfaces, i => InterfaceNames.IsFilterBinding(i.Name)); // seen on the CI runner before the filter
         Assert.Contains(interfaces, i => i.Status == "Up" && i.BytesReceived > 0 && i.Kind != "Loopback");
 
         // Our own process: path and start time with query-limited rights.

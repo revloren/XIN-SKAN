@@ -14,6 +14,18 @@ public sealed record SocketRow(bool Tcp, string LocalAddress, int LocalPort, str
 /// <summary>A network interface and the byte counters Windows keeps for it.</summary>
 public sealed record InterfaceRow(string Id, string Name, string Description, string Kind, string Status, long? Speed, IReadOnlyList<string> Addresses, long BytesSent, long BytesReceived);
 
+/// <summary>Interface names, independent of the platform (so they can be checked anywhere).</summary>
+public static class InterfaceNames
+{
+    /// <summary>"Ethernet 3-WFP Native MAC Layer LightWeight Filter-0000", "…-QoS Packet Scheduler-0000": a filter driver bound to an adapter.</summary>
+    public static bool IsFilterBinding(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        return name.Length > 5 && name[^5] == '-' && name[^4..].All(char.IsAsciiDigit)
+               && (name.Contains("Filter", StringComparison.OrdinalIgnoreCase) || name.Contains("Scheduler", StringComparison.OrdinalIgnoreCase));
+    }
+}
+
 /// <summary>
 /// Reads the live network state through query-only interfaces: GetExtendedTcpTable/GetExtendedUdpTable (which
 /// process owns which socket), the interface list and counters (System.Net.NetworkInformation), and a process's
@@ -50,7 +62,7 @@ public static class NetworkTables
         var list = new List<InterfaceRow>();
         foreach (var n in NetworkInterface.GetAllNetworkInterfaces())
         {
-            if (IsFilterBinding(n.Name))
+            if (InterfaceNames.IsFilterBinding(n.Name))
             {
                 continue; // a filter driver bound to an adapter: the same counters as the adapter itself
             }
@@ -153,11 +165,6 @@ public static class NetworkTables
 
         throw new InvalidOperationException("Таблица соединений менялась быстрее, чем её удавалось прочитать.");
     }
-
-    /// <summary>"Ethernet 3-WFP Native MAC Layer LightWeight Filter-0000", "…-QoS Packet Scheduler-0000".</summary>
-    public static bool IsFilterBinding(string name) =>
-        name.Length > 5 && name[^5] == '-' && name[^4..].All(char.IsAsciiDigit)
-        && (name.Contains("Filter", StringComparison.OrdinalIgnoreCase) || name.Contains("Scheduler", StringComparison.OrdinalIgnoreCase));
 
     private static string V4(byte[] b, int o) => new IPAddress(b.AsSpan(o, 4)).ToString();
 
