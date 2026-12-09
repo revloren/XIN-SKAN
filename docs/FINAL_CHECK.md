@@ -16,7 +16,7 @@
 | Удалённые файловые артефакты | `Deleted_and_timestomped_files_are_found_on_a_windows_volume_and_nothing_changes` (настоящий том, CI), корзина, `Ran_then_deleted_is_low_and_needs_the_deletion_after_the_run` |
 | MFT и USN Journal | `Create_rename_timestomp_and_delete_are_read_from_the_real_journal_without_changing_it` (CI), эталонные образцы MFT, `Timestomp_needs_both_mft_and_usn_and_is_medium` |
 | Prefetch | `Prefetch_may_record_execution`, версии формата и сжатие (образцы в CI), `Disabled_prefetch_is_a_low_sign_with_its_innocent_explanations` |
-| Свидетельства запуска | Amcache, BAM, UserAssist, ShimCache, журналы событий, Jump Lists, LNK — `docs/EXECUTION_ENGINE.md`; живой запуск программы из временной папки (CI) |
+| Свидетельства запуска | Prefetch, Amcache, BAM, UserAssist, журналы событий, Jump Lists, LNK (ShimCache не реализован) — `docs/EXECUTION_ENGINE.md`; живой запуск программы из временной папки (CI) |
 | Minecraft-каталоги | `Minecraft_root_is_recognised_by_name_or_by_markers`, `Official_launcher_profiles_versions_and_libraries_are_checked`, `Clients_of_official_versions_are_compared_with_what_Mojang_publishes` |
 | Известные названия | `Specific_names_match_in_any_place`, `Ordinary_words_and_unrelated_files_do_not_match_outside_minecraft`, `A_name_match_never_reaches_identification` |
 | Переименованные файлы | `Renamed_archive_is_recognised_by_content`, `A_rename_that_hides_a_jar_is_low_with_the_old_and_new_names`, `Hidden_by_rename_and_defender_flagged_are_medium_with_two_families` |
