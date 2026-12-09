@@ -18,5 +18,6 @@
     <ProjectReference Include="..\XINSkan.Analyzers.FileHunter\XINSkan.Analyzers.FileHunter.csproj" />
     <ProjectReference Include="..\XINSkan.Investigation\XINSkan.Investigation.csproj" />
     <ProjectReference Include="..\XINSkan.Signatures\XINSkan.Signatures.csproj" />
+    <ProjectReference Include="..\XINSkan.Reporting\XINSkan.Reporting.csproj" />
   </ItemGroup>
 </Project>

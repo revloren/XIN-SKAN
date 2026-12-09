@@ -26,6 +26,7 @@
     <Compile Include="../../tests/XINSkan.SignaturesTests/**/*.cs" Exclude="../../tests/XINSkan.SignaturesTests/obj/**;../../tests/XINSkan.SignaturesTests/bin/**" />
     <Compile Include="../../tests/XINSkan.NetworkTests/**/*.cs" Exclude="../../tests/XINSkan.NetworkTests/obj/**;../../tests/XINSkan.NetworkTests/bin/**" />
     <Compile Include="../../tests/XINSkan.CloudTests/**/*.cs" Exclude="../../tests/XINSkan.CloudTests/obj/**;../../tests/XINSkan.CloudTests/bin/**" />
+    <Compile Include="../../tests/XINSkan.ReportingTests/**/*.cs" Exclude="../../tests/XINSkan.ReportingTests/obj/**;../../tests/XINSkan.ReportingTests/bin/**" />
     <Compile Include="../../tests/XINSkan.MinecraftTests/**/*.cs" Exclude="../../tests/XINSkan.MinecraftTests/obj/**;../../tests/XINSkan.MinecraftTests/bin/**" />
     <Compile Include="../../tests/XINSkan.CorrelationTests/**/*.cs" Exclude="../../tests/XINSkan.CorrelationTests/obj/**;../../tests/XINSkan.CorrelationTests/bin/**" />
     <Compile Include="../../tests/XINSkan.InvestigationTests/**/*.cs" Exclude="../../tests/XINSkan.InvestigationTests/obj/**;../../tests/XINSkan.InvestigationTests/bin/**;../../tests/XINSkan.InvestigationTests/**/*WithSqlite*.cs" />
@@ -52,5 +53,6 @@
     <ProjectReference Include="../../src/XINSkan.Analyzers.Network/XINSkan.Analyzers.Network.csproj" />
     <ProjectReference Include="../../src/XINSkan.CloudFormats/XINSkan.CloudFormats.csproj" />
     <ProjectReference Include="../../src/XINSkan.Analyzers.Cloud/XINSkan.Analyzers.Cloud.csproj" />
+    <ProjectReference Include="../../src/XINSkan.Reporting/XINSkan.Reporting.csproj" />
   </ItemGroup>
 </Project>

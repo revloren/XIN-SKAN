@@ -14,5 +14,6 @@
     <ProjectReference Include="..\XINSkan.Models\XINSkan.Models.csproj" />
     <ProjectReference Include="..\XINSkan.Core\XINSkan.Core.csproj" />
     <ProjectReference Include="..\XINSkan.Security\XINSkan.Security.csproj" />
+    <ProjectReference Include="..\XINSkan.Reporting\XINSkan.Reporting.csproj" />
   </ItemGroup>
 </Project>

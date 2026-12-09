@@ -49,7 +49,7 @@ public static class ModuleCatalog
         new("База клиентов и признаков", "Список заказчика и кандидаты; 9 проектов проверены по исходному коду; 57 хешей выпусков; файлы данных клиентов; каталог 97 функций и совпадение по набору функций; подписанные обновления. Ещё нет: хешей для проектов без файлов на GitHub", ModuleReadiness.Partial, 9),
         new("Network Monitor", "Только с согласия владельца: соединения TCP/UDP по процессам, порты, длительность, интерфейсы и их трафик, признаки для внимания. Ещё нет: трафика по процессам (нужна трассировка), истории SRUM, имён узлов", ModuleReadiness.Partial, 10),
         new("Cloud Trace", "Каждая часть — только с согласия владельца: история загрузок Chrome, Edge, Brave, Opera, Yandex, Vivaldi, Firefox (только загрузки); Telegram Desktop (без tdata); Google Drive для компьютеров. Ещё нет: OneDrive, Dropbox, Яндекс Диск, Discord", ModuleReadiness.Partial, 11),
-        new("Отчёты", "Для администрации и для эксперта: PDF, HTML, JSON", ModuleReadiness.Planned, 12),
+        new("Отчёты", "Для администрации и для эксперта: HTML, PDF (со встроенным системным шрифтом) и JSON, архив материалов — с согласия владельца; в новой папке со своим манифестом, проверка не меняется, прежние отчёты не перезаписываются", ModuleReadiness.Ready, 12),
     ];
 
     public static bool AnyAnalyzerReady => Analyzers.Any(a => a.IsReady);

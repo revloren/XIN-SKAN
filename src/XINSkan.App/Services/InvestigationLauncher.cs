@@ -19,6 +19,7 @@ public static class InvestigationLauncher
         Consent.NetworkMonitoring => "Разрешено наблюдать сетевые соединения в течение 30 с: программы, адреса и порты, без содержимого.",
         Consent.BrowserDownloadHistory => "Разрешено прочитать историю загрузок браузеров: только записи о загрузках, без посещённых страниц, cookies и паролей.",
         Consent.CloudClientMetadata => "Разрешено прочитать локальные данные Telegram Desktop и Google Drive: без входа в аккаунты, ключей сессий и переписки.",
+        Consent.EvidenceArchive => "Разрешено приложить к отчётам архив материалов проверки: база записей, журнал аудита и манифест XIN SKAN.",
         _ => consent.ToString(),
     };
 

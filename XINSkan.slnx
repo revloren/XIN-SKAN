@@ -17,6 +17,7 @@
     <Project Path="src/XINSkan.Analyzers.Network/XINSkan.Analyzers.Network.csproj" />
     <Project Path="src/XINSkan.CloudFormats/XINSkan.CloudFormats.csproj" />
     <Project Path="src/XINSkan.Analyzers.Cloud/XINSkan.Analyzers.Cloud.csproj" />
+    <Project Path="src/XINSkan.Reporting/XINSkan.Reporting.csproj" />
     <Project Path="src/XINSkan.Investigation/XINSkan.Investigation.csproj" />
     <Project Path="src/XINSkan.Cli/XINSkan.Cli.csproj" />
     <Project Path="src/XINSkan.App/XINSkan.App.csproj" />
@@ -40,5 +41,6 @@
     <Project Path="tests/XINSkan.SignaturesTests/XINSkan.SignaturesTests.csproj" />
     <Project Path="tests/XINSkan.NetworkTests/XINSkan.NetworkTests.csproj" />
     <Project Path="tests/XINSkan.CloudTests/XINSkan.CloudTests.csproj" />
+    <Project Path="tests/XINSkan.ReportingTests/XINSkan.ReportingTests.csproj" />
   </Folder>
 </Solution>

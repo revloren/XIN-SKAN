@@ -27,7 +27,7 @@ public sealed class AppDataTests : IDisposable
     public void Only_delivered_analyzers_are_marked_ready()
     {
         // Updated in the stage 4 commit together with File Hunter's tests and the investigation service.
-        Assert.Equal(new[] { "File Hunter" }, ModuleCatalog.Analyzers.Where(m => m.IsReady).Select(m => m.Name));
+        Assert.Equal(new[] { "File Hunter", "Отчёты" }, ModuleCatalog.Analyzers.Where(m => m.IsReady).Select(m => m.Name));
         Assert.True(ModuleCatalog.AnyAnalyzerReady);
 
         // Stage 5 runs but is partial until shadow copies are decided; this says so instead of "Ready".
@@ -45,7 +45,8 @@ public sealed class AppDataTests : IDisposable
         Assert.Equal(ModuleReadiness.Partial, ModuleCatalog.Analyzers.Single(m => m.Stage == 9).Readiness);
         Assert.Equal(ModuleReadiness.Partial, ModuleCatalog.Analyzers.Single(m => m.Stage == 10).Readiness);
         Assert.Equal(ModuleReadiness.Partial, ModuleCatalog.Analyzers.Single(m => m.Stage == 11).Readiness);
-        Assert.All(ModuleCatalog.Analyzers.Where(m => m.Stage > 11), m => Assert.Equal(ModuleReadiness.Planned, m.Readiness));
+        Assert.Equal(ModuleReadiness.Ready, ModuleCatalog.Analyzers.Single(m => m.Stage == 12).Readiness); // all formats of TZ section 19
+        Assert.DoesNotContain(ModuleCatalog.Analyzers, m => m.Readiness == ModuleReadiness.Planned);
         Assert.All(ModuleCatalog.Foundation, m => Assert.Equal(ModuleReadiness.Ready, m.Readiness));
     }
 

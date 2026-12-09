@@ -168,6 +168,7 @@ public sealed class InvestigationViewModel : ObservableObject
     private bool _networkConsent;
     private bool _downloadsConsent;
     private bool _cloudConsent;
+    private bool _archiveConsent;
     private string _consentBy = string.Empty;
     private bool _isRunning;
     private string _progressText = string.Empty;
@@ -250,7 +251,20 @@ public sealed class InvestigationViewModel : ObservableObject
         }
     }
 
-    public bool AnyConsent => NetworkConsent || DownloadsConsent || CloudConsent;
+    /// <summary>The owner allowed attaching an archive of the investigation's materials to the reports.</summary>
+    public bool ArchiveConsent
+    {
+        get => _archiveConsent;
+        set
+        {
+            if (Set(ref _archiveConsent, value))
+            {
+                OnPropertyChanged(nameof(AnyConsent));
+            }
+        }
+    }
+
+    public bool AnyConsent => NetworkConsent || DownloadsConsent || CloudConsent || ArchiveConsent;
 
     /// <summary>Who gave the consent; recorded in the investigation and its audit log.</summary>
     public string ConsentBy
@@ -327,6 +341,11 @@ public sealed class InvestigationViewModel : ObservableObject
             if (CloudConsent)
             {
                 consents.Add((Consent.CloudClientMetadata, by));
+            }
+
+            if (ArchiveConsent)
+            {
+                consents.Add((Consent.EvidenceArchive, by));
             }
 
             var outcome = await InvestigationLauncher.RunAsync(_env.OutputRoot, OperatorName, consents, progress, cts.Token);
@@ -580,11 +599,15 @@ public sealed class ReportsViewModel : ObservableObject
 {
     private readonly AppEnvironment _env;
     private string? _message;
+    private InvestigationSummary? _selected;
+    private bool _busy;
+    private string _result = string.Empty;
 
     public ReportsViewModel(AppEnvironment env)
     {
         _env = env;
         RefreshCommand = new AsyncCommand(RefreshAsync);
+        MakeCommand = new AsyncCommand(MakeAsync, () => Selected is { Error: null } && !_busy);
         env.Changed += (_, _) => RefreshCommand.Execute(null);
         RefreshCommand.Execute(null);
     }
@@ -593,13 +616,65 @@ public sealed class ReportsViewModel : ObservableObject
 
     public ICommand RefreshCommand { get; }
 
+    /// <summary>Writes the administration and expert reports (HTML and JSON) for the selected investigation.</summary>
+    public ICommand MakeCommand { get; }
+
+    public InvestigationSummary? Selected
+    {
+        get => _selected;
+        set
+        {
+            if (Set(ref _selected, value))
+            {
+                CommandManager.InvalidateRequerySuggested();
+            }
+        }
+    }
+
+    /// <summary>Where the last reports were written and what they say about integrity.</summary>
+    public string Result
+    {
+        get => _result;
+        private set => Set(ref _result, value);
+    }
+
     public string? Message
     {
         get => _message;
         private set => Set(ref _message, value);
     }
 
-    public string Note => "Отчёты для администрации и для эксперта появятся на этапе 12. Здесь уже видны сохранённые проверки и результат сверки их файлов с манифестом целостности.";
+    public string Note => "Выберите проверку и составьте отчёты: для администрации (что найдено и насколько это надёжно) и для эксперта (все записи, источники и ограничения), каждый в HTML, PDF и JSON; архив материалов — если владелец дал согласие при проверке. Отчёты пишутся в новую папку рядом с проверками; сама проверка не меняется, прежние отчёты не перезаписываются. PDF получается печатью HTML-отчёта.";
+
+    private async Task MakeAsync()
+    {
+        if (Selected is not { } s)
+        {
+            return;
+        }
+
+        _busy = true;
+        CommandManager.InvalidateRequerySuggested();
+        Result = "Составляю отчёты…";
+        try
+        {
+            var (outcome, data) = await ReportMaker.MakeAsync(s.Folder, _env.OutputRoot);
+            var warning = !data.ManifestPresent ? " Внимание: проверка не закрыта манифестом — это указано в отчётах."
+                : data.Integrity.Count > 0 ? " Внимание: файлы проверки не совпадают с манифестом — это указано в отчётах."
+                : string.Empty;
+            var notes = outcome.Notes.Count > 0 ? " " + string.Join(" ", outcome.Notes) : string.Empty;
+            Result = $"Отчёты записаны в {outcome.Folder}: {string.Join(", ", outcome.Files.Select(Path.GetFileName))}.{warning}{notes}";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or Microsoft.Data.Sqlite.SqliteException or FormatException)
+        {
+            Result = "Отчёты не составлены: " + ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
 
     private async Task RefreshAsync()
     {

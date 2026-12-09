@@ -21,6 +21,7 @@ Windows-приложение для исследования цифровых с
 | 9. База клиентов и признаков | Частично — [docs/SIGNATURE_DATABASE.md](docs/SIGNATURE_DATABASE.md) (список заказчика, 9 проектов проверены по исходному коду, 57 хешей выпусков, файлы данных клиентов, каталог 97 функций, подписанные обновления) |
 | 10. Network Monitor | Частично — [docs/NETWORK_MONITOR.md](docs/NETWORK_MONITOR.md) (только с согласия; нет трафика по процессам и истории SRUM) |
 | 11. Cloud Trace | Частично — [docs/CLOUD_TRACE.md](docs/CLOUD_TRACE.md) (только с согласия: загрузки браузеров, Telegram Desktop, Google Drive; нет OneDrive, Dropbox, Яндекс Диска, Discord) |
+| 12. Отчёты | Готово — [docs/REPORTS.md](docs/REPORTS.md) (для администрации и для эксперта: HTML, PDF, JSON; архив материалов с согласия) |
 
 ## Структура
 
@@ -39,11 +40,12 @@ src/XINSkan.Analyzers.Execution   Prefetch, BAM, Amcache, UserAssist, журна
 src/XINSkan.Analyzers.Minecraft    лаунчеры и экземпляры, сверка клиента и библиотек, параметры JVM
 src/XINSkan.CloudFormats           разбор SQLite (с журналом -wal) и историй загрузок браузеров
 src/XINSkan.Analyzers.Cloud       Cloud Trace: загрузки браузеров, Telegram Desktop, Google Drive (только с согласия)
+src/XINSkan.Reporting             отчёты для администрации и для эксперта (HTML, PDF, JSON, архив)
 src/XINSkan.Analyzers.Network      Network Monitor: соединения по процессам, интерфейсы (только с согласия)
 src/XINSkan.Correlation           связь записей одного файла, правила находок, политика уровней
 src/XINSkan.Signatures            база клиентов: загрузка, проверка подписи, сопоставление
 src/XINSkan.Investigation     одна проверка целиком: папка, аудит, база, анализаторы, манифест
-src/XINSkan.Cli               командная строка: xinskan investigate / verify / signatures
+src/XINSkan.Cli               командная строка: xinskan investigate / verify / report / signatures
 src/XINSkan.App               интерфейс WPF (показывает только настоящие данные)
 tests/               модульные тесты (xUnit)
 database/            база клиентов: список заказчика, проверенные признаки, хеши, манифест
@@ -64,6 +66,7 @@ docs/                документация
 - [docs/HISTORY_ENGINE.md](docs/HISTORY_ENGINE.md) — модули истории, правила интерпретации, пределы
 - [docs/LIBRARY_REVIEW.md](docs/LIBRARY_REVIEW.md) — проверка библиотек MFT, Prefetch, Jump Lists
 - [docs/EXECUTION_ENGINE.md](docs/EXECUTION_ENGINE.md), [docs/CORRELATION.md](docs/CORRELATION.md), [docs/MINECRAFT_INTEGRITY.md](docs/MINECRAFT_INTEGRITY.md) — следы запуска, корреляция, целостность игры
+- [docs/REPORTS.md](docs/REPORTS.md) — отчёты: что в них, куда пишутся, почему проверка не меняется
 - [docs/CLOUD_TRACE.md](docs/CLOUD_TRACE.md) — загрузки браузеров и облачные клиенты, согласия, разбор SQLite
 - [docs/NETWORK_MONITOR.md](docs/NETWORK_MONITOR.md) — сетевые соединения, согласие, признаки, ограничения
 - [docs/SIGNATURE_DATABASE.md](docs/SIGNATURE_DATABASE.md) — база клиентов, виды совпадений, подписанные обновления

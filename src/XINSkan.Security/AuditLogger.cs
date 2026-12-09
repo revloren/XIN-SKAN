@@ -164,6 +164,33 @@ public sealed class AuditLogger : IDisposable
         return buffer.ToArray();
     }
 
+    /// <summary>The entries of a log in order, up to the first line that is not a valid entry (check the chain with <see cref="Verify"/>).</summary>
+    public static IReadOnlyList<AuditEntry> Read(Stream log)
+    {
+        ArgumentNullException.ThrowIfNull(log);
+        using var reader = new StreamReader(log, Encoding.UTF8, detectEncodingFromByteOrderMarks: false, leaveOpen: true);
+        var list = new List<AuditEntry>();
+        string? line;
+        while ((line = reader.ReadLine()) is not null)
+        {
+            if (line.Length == 0)
+            {
+                continue;
+            }
+
+            try
+            {
+                list.Add(Parse(line));
+            }
+            catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
+            {
+                break;
+            }
+        }
+
+        return list;
+    }
+
     private static AuditEntry Parse(string line)
     {
         using var doc = JsonDocument.Parse(line);

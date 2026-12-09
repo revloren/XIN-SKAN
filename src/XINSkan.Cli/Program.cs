@@ -17,6 +17,7 @@ namespace XINSkan.Cli;
 /// <summary>
 /// xinskan investigate --output &lt;folder&gt; [--extra &lt;folder&gt;]... [--operator &lt;name&gt;] [--network-consent &lt;owner&gt; [--network-seconds N]]
 /// xinskan verify &lt;investigation folder&gt;
+/// xinskan report &lt;investigation folder&gt; [--output &lt;folder&gt;]
 /// Exit codes: 0 done, 1 done with module errors or skipped modules, 2 failed or broken, 3 cancelled, 64 usage.
 /// </summary>
 internal static class Program
@@ -42,6 +43,8 @@ internal static class Program
         {
             ["investigate", .. var rest] => await InvestigateAsync(rest).ConfigureAwait(false),
             ["verify", var folder] => Verify(folder),
+            ["report", var folder] => Report(folder, null),
+            ["report", var folder, "--output", var into] => Report(folder, into),
             ["signatures"] => Signatures(null),
             ["signatures", var update] => Signatures(update),
             _ => PrintUsage(),
@@ -55,11 +58,17 @@ internal static class Program
               xinskan investigate --output <папка> [--extra <папка>]... [--operator <имя>]
                                   [--network-consent <кто разрешил> [--network-seconds <секунд, 2–600>]]
                                   [--downloads-consent <кто разрешил>] [--cloud-consent <кто разрешил>]
+                                  [--archive-consent <кто разрешил>]
                   Новая проверка. Результаты записываются в новую подпапку <папка>; исследуемые данные не изменяются.
                   Сетевые соединения наблюдаются только с согласия владельца компьютера (--network-consent):
                   какие программы с какими адресами соединены; содержимое не читается.
                   --downloads-consent: история загрузок браузеров (только загрузки, без посещённых страниц).
                   --cloud-consent: локальные данные Telegram Desktop и Google Drive (без входа в аккаунты и переписки).
+                  --archive-consent: к отчётам будет приложен архив материалов проверки (materials.zip).
+              xinskan report <папка проверки> [--output <папка>]
+                  Отчёты для администрации и для эксперта (HTML, PDF и JSON) в новой папке рядом с проверками
+                  (или в <папка>), архив материалов — если владелец дал на него согласие при проверке.
+                  Папка проверки не меняется; прежние отчёты не перезаписываются.
               xinskan verify <папка проверки>
                   Проверяет манифест, цепочку журнала аудита и базу сохранённой проверки.
               xinskan signatures [<папка обновления>]
@@ -76,6 +85,7 @@ internal static class Program
         string? networkOwner = null;
         string? downloadsOwner = null;
         string? cloudOwner = null;
+        string? archiveOwner = null;
         var networkSeconds = 30;
         var extra = new List<string>();
         for (var i = 0; i < args.Length; i++)
@@ -100,6 +110,9 @@ internal static class Program
                     break;
                 case "--cloud-consent" when hasValue && !string.IsNullOrWhiteSpace(args[i + 1]):
                     cloudOwner = args[++i].Trim();
+                    break;
+                case "--archive-consent" when hasValue && !string.IsNullOrWhiteSpace(args[i + 1]):
+                    archiveOwner = args[++i].Trim();
                     break;
                 case "--network-seconds" when hasValue && int.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) && seconds is >= 2 and <= 600:
                     networkSeconds = seconds;
@@ -142,6 +155,7 @@ internal static class Program
                 .. networkOwner is null ? [] : new[] { (Consent.NetworkMonitoring, networkOwner, $"Разрешено наблюдать сетевые соединения в течение {networkSeconds} с: программы, адреса и порты, без содержимого.") },
                 .. downloadsOwner is null ? [] : new[] { (Consent.BrowserDownloadHistory, downloadsOwner, "Разрешено прочитать историю загрузок браузеров: только записи о загрузках, без посещённых страниц, cookies и паролей.") },
                 .. cloudOwner is null ? [] : new[] { (Consent.CloudClientMetadata, cloudOwner, "Разрешено прочитать локальные данные Telegram Desktop и Google Drive: без входа в аккаунты, ключей сессий и переписки.") },
+                .. archiveOwner is null ? [] : new[] { (Consent.EvidenceArchive, archiveOwner, "Разрешено приложить к отчётам архив материалов проверки: база записей, журнал аудита и манифест XIN SKAN.") },
             ],
             Network = new XINSkan.Analyzers.Network.NetworkOptions { Samples = Math.Max(1, networkSeconds / 2), Interval = TimeSpan.FromSeconds(2) },
         };
@@ -205,6 +219,47 @@ internal static class Program
         }
 
         return outcome.Run.Modules.All(m => m.State == ModuleState.Completed) ? Ok : Partial;
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static int Report(string folder, string? into)
+    {
+        var full = Path.GetFullPath(folder);
+        var root = into ?? Path.GetDirectoryName(full.TrimEnd('\\', '/')) ?? full;
+        try
+        {
+            var data = XINSkan.Storage.ReportSource.Load(full, ReadOnlyFile.OpenRead);
+            if (!data.ManifestPresent)
+            {
+                Console.Error.WriteLine("Внимание: папка проверки не закрыта манифестом (проверка не завершилась). Это будет указано в отчётах.");
+            }
+
+            var version = typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
+            var options = new XINSkan.Reporting.ReportOptions
+            {
+                PdfFont = XINSkan.Reporting.ReportFonts.FindSystemFont(ReadOnlyFile.OpenRead),
+                OpenInvestigationFile = ReadOnlyFile.OpenRead,
+            };
+            var outcome = XINSkan.Reporting.ReportWriter.Write(root, data, TimeProvider.System, version, options);
+            Console.WriteLine($"Отчёты записаны в {outcome.Folder}:");
+            foreach (var f in outcome.Files)
+            {
+                Console.WriteLine("  " + Path.GetFileName(f));
+            }
+
+            foreach (var note in outcome.Notes)
+            {
+                Console.WriteLine(note);
+            }
+
+            Console.WriteLine($"Манифест отчётов: SHA-256 {outcome.ManifestSha256}. Папка проверки не изменялась.");
+            return data.ManifestPresent && data.Integrity.Count == 0 && data.Audit?.Intact == true ? Ok : Partial;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or Microsoft.Data.Sqlite.SqliteException or FormatException)
+        {
+            Console.Error.WriteLine($"Отчёт не составлен: {ex.Message}");
+            return Failed;
+        }
     }
 
     [SupportedOSPlatform("windows")]

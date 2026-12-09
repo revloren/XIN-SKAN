@@ -31,6 +31,81 @@ public sealed class InvestigationWithSqliteTests : IDisposable
     }
 
     [Fact]
+    public async Task Reports_are_made_from_a_closed_investigation_without_changing_it()
+    {
+        var platform = new PlatformServices(SystemDirectoryLister.Instance, new TestFileSource(), NoSignatureVerifier.Instance, new FixedProbe(), "read");
+        var service = new InvestigationService(platform, (o, i) => InvestigationStore.Create(o, i, TimeProvider.System), TimeProvider.System, "test-1.0");
+        var outcome = await service.RunAsync(
+            new InvestigationRequest
+            {
+                OutputRoot = _out,
+                FileHunter = new FileHunterOptions { UsersRoot = _p.Users, CurrentProfile = _p.Player, TempFolders = [_p.WindowsTemp] },
+                Operator = "Модератор",
+                Consents =
+                [
+                    (XINSkan.Core.Permissions.Consent.BrowserDownloadHistory, "Владелец ПК", "Разрешаю историю загрузок"),
+                    (XINSkan.Core.Permissions.Consent.EvidenceArchive, "Владелец ПК", "Разрешаю архив материалов"),
+                ],
+            },
+            null,
+            CancellationToken.None);
+        var before = Directory.GetFiles(outcome.Folder).ToDictionary(f => f, f => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(f))));
+
+        static Stream Open(string path) => new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        var data = ReportSource.Load(outcome.Folder, Open);
+        Assert.Equal(outcome.InvestigationId, data.Info.InvestigationId);
+        Assert.True(data.ManifestPresent);
+        Assert.Empty(data.Integrity);
+        Assert.True(data.Audit!.Intact);
+        Assert.Equal(outcome.EvidenceWritten, data.EvidenceCount);
+        Assert.Equal(outcome.EvidenceWritten, data.Evidence().LongCount());
+        Assert.Equal(new[] { "BrowserDownloadHistory", "EvidenceArchive" }, data.Consents.Select(c => c.Consent).Order());
+        Assert.All(data.Consents, c => Assert.Equal("Владелец ПК", c.GrantedBy));
+        Assert.Equal(outcome.Correlation.Findings.Count, data.Findings.Count);
+        Assert.All(data.Findings, f => Assert.Equal(f.Members.Count, data.Lookup(f.Members.Select(m => m.EvidenceId)).Count));
+
+        // The machine's own fonts (Segoe UI or Arial on the Windows runner; DejaVu where present elsewhere).
+        var font = XINSkan.Reporting.ReportFonts.FindSystemFont(Open)
+                   ?? XINSkan.Reporting.ReportFonts.FindSystemFont(Open, "/usr/share/fonts/truetype/dejavu");
+        var options = new XINSkan.Reporting.ReportOptions { PdfFont = font ?? (File.Exists("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf") ? File.ReadAllBytes("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf") : null), OpenInvestigationFile = Open };
+        var report = XINSkan.Reporting.ReportWriter.Write(_out, data, TimeProvider.System, "test-1.0", options);
+        Assert.Empty(IntegrityManifest.Verify(report.Folder));
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.NotNull(font); // a Windows system font with Cyrillic is found and embedded
+        }
+
+        if (options.PdfFont is not null)
+        {
+            foreach (var pdf in new[] { "admin.pdf", "expert.pdf" })
+            {
+                var bytes = File.ReadAllBytes(Path.Combine(report.Folder, pdf));
+                Assert.Equal("%PDF-1.7", System.Text.Encoding.ASCII.GetString(bytes, 0, 8));
+                Assert.True(bytes.Length > 10_000);
+            }
+        }
+
+        using (var zip = System.IO.Compression.ZipFile.OpenRead(Path.Combine(report.Folder, XINSkan.Reporting.ReportWriter.ArchiveName)))
+        {
+            Assert.Equal(
+                Directory.GetFiles(outcome.Folder).Select(Path.GetFileName).Order(StringComparer.Ordinal),
+                zip.Entries.Select(e => e.FullName).Order(StringComparer.Ordinal));
+        }
+
+        Assert.DoesNotContain(report.Notes, n => n.Contains("не совпадает", StringComparison.Ordinal));
+        using (var json = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(Path.Combine(report.Folder, "expert.json"))))
+        {
+            Assert.Equal(outcome.EvidenceWritten, json.RootElement.GetProperty("evidence").GetArrayLength());
+            Assert.Equal(data.ManifestSha256, json.RootElement.GetProperty("integrity").GetProperty("manifestSha256").GetString());
+        }
+
+        // The investigation folder is exactly as it was, and still verifies.
+        Assert.Equal(before, Directory.GetFiles(outcome.Folder).ToDictionary(f => f, f => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(f)))));
+        Assert.Empty(IntegrityManifest.Verify(outcome.Folder));
+        Assert.Empty(Directory.GetDirectories(outcome.Folder)); // nothing was added to it
+    }
+
+    [Fact]
     public async Task Records_found_by_file_hunter_are_stored_and_the_folder_verifies()
     {
         var platform = new PlatformServices(SystemDirectoryLister.Instance, new TestFileSource(), NoSignatureVerifier.Instance, new FixedProbe(), "read");

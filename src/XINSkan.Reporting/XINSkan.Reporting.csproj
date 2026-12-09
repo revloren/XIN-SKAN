@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>XINSkan.Reporting</RootNamespace>
+    <Description>Reports for the administration and for an expert (HTML, PDF, JSON), written to a new folder of their own with a manifest.</Description>
+    <!-- Writes XIN SKAN's own report files, only through OutputSink streams into a new report folder, so the
+         read-only ban does not apply (as for Storage). Investigation files are only read, through the caller's
+         read-only opener; ReportingTests check that the investigation folder is unchanged. -->
+    <XinEnforceReadOnly>false</XinEnforceReadOnly>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\XINSkan.Models\XINSkan.Models.csproj" />
+    <ProjectReference Include="..\XINSkan.Core\XINSkan.Core.csproj" />
+    <ProjectReference Include="..\XINSkan.Security\XINSkan.Security.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="XINSkan.ReportingTests" />
+    <InternalsVisibleTo Include="XINSkan.UnitTests" />
+  </ItemGroup>
+</Project>
