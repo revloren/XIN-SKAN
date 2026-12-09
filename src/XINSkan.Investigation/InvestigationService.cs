@@ -221,6 +221,10 @@ public sealed class InvestigationService(PlatformServices platform, StoreFactory
                         files),
                     new EventLogAnalyzer(HistoryOptions.From(hunter), new AuditingEventLogSource(platform.EventLogs, audit), platform.VolumeDirectory),
 
+                    // Cloud Trace: each part only with its own consent of the owner.
+                    new XINSkan.Analyzers.Cloud.BrowserDownloadsAnalyzer(new XINSkan.Analyzers.Cloud.CloudOptions { UsersRoot = hunter.UsersRoot, CurrentProfile = hunter.CurrentProfile }, lister, files),
+                    new XINSkan.Analyzers.Cloud.CloudClientsAnalyzer(new XINSkan.Analyzers.Cloud.CloudOptions { UsersRoot = hunter.UsersRoot, CurrentProfile = hunter.CurrentProfile }, lister, files),
+
                     // Last: it watches connections for a while, and is skipped without the owner's consent.
                     new XINSkan.Analyzers.Network.NetworkMonitorAnalyzer(request.Network, new AuditingNetworkSource(platform.Network, audit), platform.Signatures),
                 ];

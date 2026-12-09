@@ -206,8 +206,12 @@ internal sealed class TestFileSource : IFileSource
 
     public int OpenCount;
 
+    /// <summary>Every path asked for, in order (including ones that turned out to be missing).</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<string> Opened { get; } = new();
+
     public IOpenedFile Open(string path)
     {
+        Opened.Enqueue(path);
         if (Fail?.Invoke(path) is { } ex)
         {
             throw ex;

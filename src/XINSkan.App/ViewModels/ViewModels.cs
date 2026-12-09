@@ -166,6 +166,8 @@ public sealed class InvestigationViewModel : ObservableObject
     private bool _outputOnInvestigatedVolume;
     private string _operatorName = string.Empty;
     private bool _networkConsent;
+    private bool _downloadsConsent;
+    private bool _cloudConsent;
     private string _consentBy = string.Empty;
     private bool _isRunning;
     private string _progressText = string.Empty;
@@ -213,8 +215,42 @@ public sealed class InvestigationViewModel : ObservableObject
     public bool NetworkConsent
     {
         get => _networkConsent;
-        set => Set(ref _networkConsent, value);
+        set
+        {
+            if (Set(ref _networkConsent, value))
+            {
+                OnPropertyChanged(nameof(AnyConsent));
+            }
+        }
     }
+
+    /// <summary>The owner allowed reading browser download histories (only downloads).</summary>
+    public bool DownloadsConsent
+    {
+        get => _downloadsConsent;
+        set
+        {
+            if (Set(ref _downloadsConsent, value))
+            {
+                OnPropertyChanged(nameof(AnyConsent));
+            }
+        }
+    }
+
+    /// <summary>The owner allowed reading local data of Telegram Desktop and Google Drive.</summary>
+    public bool CloudConsent
+    {
+        get => _cloudConsent;
+        set
+        {
+            if (Set(ref _cloudConsent, value))
+            {
+                OnPropertyChanged(nameof(AnyConsent));
+            }
+        }
+    }
+
+    public bool AnyConsent => NetworkConsent || DownloadsConsent || CloudConsent;
 
     /// <summary>Who gave the consent; recorded in the investigation and its audit log.</summary>
     public string ConsentBy
@@ -276,8 +312,24 @@ public sealed class InvestigationViewModel : ObservableObject
         {
             // Progress<T> created here posts back to the interface thread.
             var progress = new Progress<ModuleProgress>(p => ProgressText = p.Message ?? $"{ModuleName(p.ModuleId)}: {StateText(p.State)}");
-            var consentBy = NetworkConsent ? (string.IsNullOrWhiteSpace(ConsentBy) ? "владелец компьютера (имя не указано)" : ConsentBy) : null;
-            var outcome = await InvestigationLauncher.RunAsync(_env.OutputRoot, OperatorName, consentBy, progress, cts.Token);
+            var by = string.IsNullOrWhiteSpace(ConsentBy) ? "владелец компьютера (имя не указано)" : ConsentBy;
+            var consents = new List<(Consent, string)>();
+            if (NetworkConsent)
+            {
+                consents.Add((Consent.NetworkMonitoring, by));
+            }
+
+            if (DownloadsConsent)
+            {
+                consents.Add((Consent.BrowserDownloadHistory, by));
+            }
+
+            if (CloudConsent)
+            {
+                consents.Add((Consent.CloudClientMetadata, by));
+            }
+
+            var outcome = await InvestigationLauncher.RunAsync(_env.OutputRoot, OperatorName, consents, progress, cts.Token);
             Describe(outcome);
         }
         catch (InvestigationSinkException ex)
@@ -336,6 +388,8 @@ public sealed class InvestigationViewModel : ObservableObject
         "userassist" => "UserAssist",
         "minecraft-integrity" => "Minecraft Integrity",
         "network" => "Network Monitor",
+        "browser-downloads" => "Загрузки браузеров",
+        "cloud-clients" => "Облачные клиенты",
         "correlation" => "Корреляция",
         _ => id,
     };

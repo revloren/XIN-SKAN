@@ -25,6 +25,9 @@ public enum EvidenceSourceKind
 
     /// <summary>UserAssist counters in a user's registry (programs started from Explorer). Added in stage 6.</summary>
     UserAssist,
+
+    /// <summary>Local metadata of cloud and messenger clients (Google Drive, Telegram Desktop). Added in stage 11.</summary>
+    CloudClient,
 }
 
 /// <summary>

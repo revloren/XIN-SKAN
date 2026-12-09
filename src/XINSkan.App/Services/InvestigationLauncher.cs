@@ -13,8 +13,17 @@ public static class InvestigationLauncher
     public static string ToolVersion =>
         typeof(InvestigationLauncher).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
 
-    /// <param name="networkConsentBy">Who allowed the Network Monitor to watch connections; null — it is skipped.</param>
-    public static Task<InvestigationOutcome> RunAsync(string outputRoot, string? operatorName, string? networkConsentBy, IProgress<ModuleProgress> progress, CancellationToken cancellationToken)
+    /// <summary>The texts the owner agrees to, as recorded in the investigation and its audit log.</summary>
+    public static string ConsentText(Consent consent) => consent switch
+    {
+        Consent.NetworkMonitoring => "Разрешено наблюдать сетевые соединения в течение 30 с: программы, адреса и порты, без содержимого.",
+        Consent.BrowserDownloadHistory => "Разрешено прочитать историю загрузок браузеров: только записи о загрузках, без посещённых страниц, cookies и паролей.",
+        Consent.CloudClientMetadata => "Разрешено прочитать локальные данные Telegram Desktop и Google Drive: без входа в аккаунты, ключей сессий и переписки.",
+        _ => consent.ToString(),
+    };
+
+    /// <param name="consents">What the owner allowed and who gave the consent; modules needing anything else are skipped.</param>
+    public static Task<InvestigationOutcome> RunAsync(string outputRoot, string? operatorName, IReadOnlyList<(Consent Consent, string GrantedBy)> consents, IProgress<ModuleProgress> progress, CancellationToken cancellationToken)
     {
         var service = new InvestigationService(
             PlatformServices.ForWindows(),
@@ -27,9 +36,7 @@ public static class InvestigationLauncher
             OutputRoot = outputRoot,
             FileHunter = FileHunterOptions.ForCurrentSystem(),
             Operator = operatorName,
-            Consents = string.IsNullOrWhiteSpace(networkConsentBy)
-                ? []
-                : [(Consent.NetworkMonitoring, networkConsentBy.Trim(), "Разрешено наблюдать сетевые соединения в течение 30 с: программы, адреса и порты, без содержимого.")],
+            Consents = [.. consents.Select(c => (c.Consent, c.GrantedBy.Trim(), ConsentText(c.Consent)))],
         };
 
         // The scan runs on the thread pool; progress is posted back by the caller's Progress<T>.

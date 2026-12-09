@@ -20,6 +20,7 @@ Windows-приложение для исследования цифровых с
 | 8. Minecraft Integrity | Частично — [docs/MINECRAFT_INTEGRITY.md](docs/MINECRAFT_INTEGRITY.md) (сверка с файлами версий и с клиентами всех 922 версий Mojang; нет настроек Lunar, Badlion, Feather) |
 | 9. База клиентов и признаков | Частично — [docs/SIGNATURE_DATABASE.md](docs/SIGNATURE_DATABASE.md) (список заказчика, 9 проектов проверены по исходному коду, 57 хешей выпусков, файлы данных клиентов, каталог 97 функций, подписанные обновления) |
 | 10. Network Monitor | Частично — [docs/NETWORK_MONITOR.md](docs/NETWORK_MONITOR.md) (только с согласия; нет трафика по процессам и истории SRUM) |
+| 11. Cloud Trace | Частично — [docs/CLOUD_TRACE.md](docs/CLOUD_TRACE.md) (только с согласия: загрузки браузеров, Telegram Desktop, Google Drive; нет OneDrive, Dropbox, Яндекс Диска, Discord) |
 
 ## Структура
 
@@ -36,6 +37,8 @@ src/XINSkan.Analyzers.History     MFT, USN, Корзина, логи Minecraft, 
 src/XINSkan.ExecutionFormats      разбор Prefetch, XPRESS Huffman, кустов реестра (regf) с журналами
 src/XINSkan.Analyzers.Execution   Prefetch, BAM, Amcache, UserAssist, журналы событий, кусты пользователей
 src/XINSkan.Analyzers.Minecraft    лаунчеры и экземпляры, сверка клиента и библиотек, параметры JVM
+src/XINSkan.CloudFormats           разбор SQLite (с журналом -wal) и историй загрузок браузеров
+src/XINSkan.Analyzers.Cloud       Cloud Trace: загрузки браузеров, Telegram Desktop, Google Drive (только с согласия)
 src/XINSkan.Analyzers.Network      Network Monitor: соединения по процессам, интерфейсы (только с согласия)
 src/XINSkan.Correlation           связь записей одного файла, правила находок, политика уровней
 src/XINSkan.Signatures            база клиентов: загрузка, проверка подписи, сопоставление
@@ -61,6 +64,7 @@ docs/                документация
 - [docs/HISTORY_ENGINE.md](docs/HISTORY_ENGINE.md) — модули истории, правила интерпретации, пределы
 - [docs/LIBRARY_REVIEW.md](docs/LIBRARY_REVIEW.md) — проверка библиотек MFT, Prefetch, Jump Lists
 - [docs/EXECUTION_ENGINE.md](docs/EXECUTION_ENGINE.md), [docs/CORRELATION.md](docs/CORRELATION.md), [docs/MINECRAFT_INTEGRITY.md](docs/MINECRAFT_INTEGRITY.md) — следы запуска, корреляция, целостность игры
+- [docs/CLOUD_TRACE.md](docs/CLOUD_TRACE.md) — загрузки браузеров и облачные клиенты, согласия, разбор SQLite
 - [docs/NETWORK_MONITOR.md](docs/NETWORK_MONITOR.md) — сетевые соединения, согласие, признаки, ограничения
 - [docs/SIGNATURE_DATABASE.md](docs/SIGNATURE_DATABASE.md) — база клиентов, виды совпадений, подписанные обновления
 - [docs/PROGRESS.md](docs/PROGRESS.md) — отчёты по этапам

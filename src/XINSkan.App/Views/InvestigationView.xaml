@@ -14,10 +14,18 @@
                 AutomationProperties.Name="Согласие владельца на наблюдение за сетью">
         <TextBlock TextWrapping="Wrap" Text="Владелец компьютера разрешил наблюдать сетевые соединения 30 секунд: какие программы с какими адресами и портами соединены. Содержимое, пароли и cookies не читаются, соединения не блокируются." />
       </CheckBox>
+      <CheckBox Margin="0,10,0,0" IsChecked="{Binding DownloadsConsent}" Foreground="{StaticResource TextBrush}" MaxWidth="720" HorizontalAlignment="Left"
+                AutomationProperties.Name="Согласие владельца на чтение истории загрузок">
+        <TextBlock TextWrapping="Wrap" Text="Владелец разрешил прочитать историю загрузок браузеров: только записи о скачанных архивах и программах. Посещённые страницы, cookies и пароли не читаются." />
+      </CheckBox>
+      <CheckBox Margin="0,10,0,0" IsChecked="{Binding CloudConsent}" Foreground="{StaticResource TextBrush}" MaxWidth="720" HorizontalAlignment="Left"
+                AutomationProperties.Name="Согласие владельца на чтение данных облачных клиентов">
+        <TextBlock TextWrapping="Wrap" Text="Владелец разрешил прочитать локальные данные Telegram Desktop и Google Drive. Вход в аккаунты не выполняется, переписка и ключи сессий не читаются." />
+      </CheckBox>
       <TextBlock Text="Кто дал согласие" Style="{StaticResource Muted}" Margin="24,10,0,6"
-                 Visibility="{Binding NetworkConsent, Converter={StaticResource BoolToVisibility}}" />
+                 Visibility="{Binding AnyConsent, Converter={StaticResource BoolToVisibility}}" />
       <TextBox Style="{StaticResource Field}" Width="320" HorizontalAlignment="Left" Margin="24,0,0,0" Text="{Binding ConsentBy, UpdateSourceTrigger=PropertyChanged}"
-               Visibility="{Binding NetworkConsent, Converter={StaticResource BoolToVisibility}}"
+               Visibility="{Binding AnyConsent, Converter={StaticResource BoolToVisibility}}"
                AutomationProperties.Name="Кто дал согласие на наблюдение за сетью" ToolTip="Записывается в проверку и журнал аудита" />
 
       <StackPanel Orientation="Horizontal" Margin="0,18,0,0">

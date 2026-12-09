@@ -54,9 +54,12 @@ internal static class Program
             Использование:
               xinskan investigate --output <папка> [--extra <папка>]... [--operator <имя>]
                                   [--network-consent <кто разрешил> [--network-seconds <секунд, 2–600>]]
+                                  [--downloads-consent <кто разрешил>] [--cloud-consent <кто разрешил>]
                   Новая проверка. Результаты записываются в новую подпапку <папка>; исследуемые данные не изменяются.
                   Сетевые соединения наблюдаются только с согласия владельца компьютера (--network-consent):
                   какие программы с какими адресами соединены; содержимое не читается.
+                  --downloads-consent: история загрузок браузеров (только загрузки, без посещённых страниц).
+                  --cloud-consent: локальные данные Telegram Desktop и Google Drive (без входа в аккаунты и переписки).
               xinskan verify <папка проверки>
                   Проверяет манифест, цепочку журнала аудита и базу сохранённой проверки.
               xinskan signatures [<папка обновления>]
@@ -71,6 +74,8 @@ internal static class Program
         string? output = null;
         string? @operator = null;
         string? networkOwner = null;
+        string? downloadsOwner = null;
+        string? cloudOwner = null;
         var networkSeconds = 30;
         var extra = new List<string>();
         for (var i = 0; i < args.Length; i++)
@@ -89,6 +94,12 @@ internal static class Program
                     break;
                 case "--network-consent" when hasValue && !string.IsNullOrWhiteSpace(args[i + 1]):
                     networkOwner = args[++i].Trim();
+                    break;
+                case "--downloads-consent" when hasValue && !string.IsNullOrWhiteSpace(args[i + 1]):
+                    downloadsOwner = args[++i].Trim();
+                    break;
+                case "--cloud-consent" when hasValue && !string.IsNullOrWhiteSpace(args[i + 1]):
+                    cloudOwner = args[++i].Trim();
                     break;
                 case "--network-seconds" when hasValue && int.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) && seconds is >= 2 and <= 600:
                     networkSeconds = seconds;
@@ -126,9 +137,12 @@ internal static class Program
             OutputRoot = output,
             FileHunter = FileHunterOptions.ForCurrentSystem(extra),
             Operator = @operator,
-            Consents = networkOwner is null
-                ? []
-                : [(Consent.NetworkMonitoring, networkOwner, $"Разрешено наблюдать сетевые соединения в течение {networkSeconds} с: программы, адреса и порты, без содержимого.")],
+            Consents =
+            [
+                .. networkOwner is null ? [] : new[] { (Consent.NetworkMonitoring, networkOwner, $"Разрешено наблюдать сетевые соединения в течение {networkSeconds} с: программы, адреса и порты, без содержимого.") },
+                .. downloadsOwner is null ? [] : new[] { (Consent.BrowserDownloadHistory, downloadsOwner, "Разрешено прочитать историю загрузок браузеров: только записи о загрузках, без посещённых страниц, cookies и паролей.") },
+                .. cloudOwner is null ? [] : new[] { (Consent.CloudClientMetadata, cloudOwner, "Разрешено прочитать локальные данные Telegram Desktop и Google Drive: без входа в аккаунты, ключей сессий и переписки.") },
+            ],
             Network = new XINSkan.Analyzers.Network.NetworkOptions { Samples = Math.Max(1, networkSeconds / 2), Interval = TimeSpan.FromSeconds(2) },
         };
 

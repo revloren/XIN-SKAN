@@ -50,6 +50,11 @@ public static class NetworkTables
         var list = new List<InterfaceRow>();
         foreach (var n in NetworkInterface.GetAllNetworkInterfaces())
         {
+            if (IsFilterBinding(n.Name))
+            {
+                continue; // a filter driver bound to an adapter: the same counters as the adapter itself
+            }
+
             long sent = 0, received = 0;
             try
             {
@@ -148,6 +153,11 @@ public static class NetworkTables
 
         throw new InvalidOperationException("Таблица соединений менялась быстрее, чем её удавалось прочитать.");
     }
+
+    /// <summary>"Ethernet 3-WFP Native MAC Layer LightWeight Filter-0000", "…-QoS Packet Scheduler-0000".</summary>
+    public static bool IsFilterBinding(string name) =>
+        name.Length > 5 && name[^5] == '-' && name[^4..].All(char.IsAsciiDigit)
+        && (name.Contains("Filter", StringComparison.OrdinalIgnoreCase) || name.Contains("Scheduler", StringComparison.OrdinalIgnoreCase));
 
     private static string V4(byte[] b, int o) => new IPAddress(b.AsSpan(o, 4)).ToString();
 

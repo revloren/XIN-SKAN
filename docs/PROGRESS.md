@@ -361,3 +361,26 @@
 **Ограничения.** Видно только время проверки; объём трафика по программам недоступен без трассировки; имена узлов не определяются; история SRUM не разбирается; пути служб без прав администратора не читаются.
 
 **Осталось.** Этап 11 — Cloud Trace (загрузки браузеров и Telegram, только с согласия), этап 12 — отчёты, затем финальная проверка.
+
+## Этап 11 — Cloud Trace (частично) — 2026-12-09
+
+**Реализовано.** Подробно — `docs/CLOUD_TRACE.md`.
+
+- `XINSkan.CloudFormats`:
+  - `SqliteFile` — собственный читатель SQLite 3 из байтов: обход B-дерева одной таблицы, поиск строки спуском по дереву, страницы продолжения, UTF-16, сходство `REAL`, журнал `-wal` в памяти с проверкой соли и контрольных сумм; жёсткие пределы. Базы, которые держат открытыми браузеры, читаются тем же источником только для чтения, без копий и без файлов рядом;
+  - истории загрузок Chromium (`downloads`, `downloads_url_chains`) и Firefox (аннотации загрузок, адрес по номеру строки — без чтения посещённых страниц).
+- `XINSkan.Analyzers.Cloud`, две части, каждая со своим согласием:
+  - `browser-downloads` — Chrome, Edge, Brave, Yandex, Vivaldi, Chromium, Opera, Opera GX, Firefox; записываются загрузки архивов, программ и скриптов с адресом (без параметров после «?»), страницей-источником, временем, состоянием и тем, открывался ли файл; предупреждение браузера — Low;
+  - `cloud-clients` — Telegram Desktop (наличие, файлы папки загрузок по умолчанию; `tdata` не открывается) и Google Drive для компьютеров (архивы и программы аккаунта с путём в Drive, по формату из открытого DriveFS Sleuth).
+- Новый вид источника `CloudClient`, семейства корреляции `browser` и `cloud`.
+- Командная строка: `--downloads-consent`, `--cloud-consent`. Интерфейс: две отметки согласия при запуске.
+- Network Monitor: по данным настоящего запуска в CI убраны привязки драйверов-фильтров («… Filter-0000», «QoS Packet Scheduler-0000»), которые повторяли счётчики адаптера.
+- Тестовые базы SQLite создаёт сам SQLite скриптом `tools/fixtures/make_cloud_samples.py`.
+
+**Файлы.** `src/XINSkan.CloudFormats/**`, `src/XINSkan.Analyzers.Cloud/**`, `src/XINSkan.Models/Enums.cs`, `src/XINSkan.Correlation/CorrelationEngine.cs`, `src/XINSkan.Investigation/{InvestigationService.cs,XINSkan.Investigation.csproj}`, `src/XINSkan.Platform.Windows/Network/NetworkTables.cs`, `src/XINSkan.Cli/**`, `src/XINSkan.App/**`, `tests/XINSkan.CloudTests/**`, `tests/XINSkan.{InvestigationTests,NetworkTests,AppTests}/**`, `tests/XINSkan.FileHunterTests/Support/Fixtures.cs`, `tools/fixtures/make_cloud_samples.py`, `tools/offline-tests/OfflineTests.csproj`, `XINSkan.slnx`, `docs/{CLOUD_TRACE,CORRELATION,SECURITY,PROGRESS}.md`, `README.md`.
+
+**Тесты.** Новые: читатель SQLite 10 (таблицы, журнал `-wal`, повреждённый журнал, UTF-16, деревья и продолжения, поиск строки за 1–4 страницы, разбор `CREATE TABLE`, 300 искажённых копий), истории загрузок 6, модули 10 (согласия, Chrome и Firefox, Telegram и Google Drive, повреждённая история, очистка адресов, семейства), проверка целиком 1, привязки фильтров 4.
+
+**Ограничения.** Нет OneDrive, Dropbox, Яндекс Диска, Discord, переносного Telegram и приёма добровольных экспортов; папка загрузок Telegram — только по умолчанию; очищенную историю браузера не восстановить.
+
+**Осталось.** Этап 12 — отчёты для администрации и для эксперта (HTML, JSON), затем финальная проверка.

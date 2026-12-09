@@ -219,6 +219,21 @@ public sealed class InvestigationServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Cloud_trace_modules_run_only_with_their_own_consents()
+    {
+        var request = new InvestigationRequest { OutputRoot = _out, FileHunter = Options };
+        var without = await Service((o, i) => new FileStore(o, i)).RunAsync(request, null, CancellationToken.None);
+        Assert.Equal(ModuleState.Skipped, without.Run.Modules.Single(m => m.ModuleId == "browser-downloads").State);
+        Assert.Equal(ModuleState.Skipped, without.Run.Modules.Single(m => m.ModuleId == "cloud-clients").State);
+
+        var with = await Service((o, i) => new FileStore(o, i)).RunAsync(
+            request with { Consents = [(Consent.BrowserDownloadHistory, "Владелец ПК", "Разрешаю историю загрузок")] }, null, CancellationToken.None);
+        Assert.Equal(ModuleState.Completed, with.Run.Modules.Single(m => m.ModuleId == "browser-downloads").State);
+        Assert.Equal(ModuleState.Skipped, with.Run.Modules.Single(m => m.ModuleId == "cloud-clients").State);
+        Assert.Empty(with.SelfCheck);
+    }
+
+    [Fact]
     public void Investigated_volumes_are_derived_from_every_scanned_root()
     {
         var roots = InvestigationService.InvestigatedVolumes(new FileHunterOptions

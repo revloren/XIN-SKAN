@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>XINSkan.CloudFormats</RootNamespace>
+    <Description>Local traces of downloads and cloud clients parsed from bytes with hard bounds: a read-only SQLite file reader (with WAL), Chromium and Firefox download histories.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="XINSkan.CloudTests" />
+    <InternalsVisibleTo Include="XINSkan.UnitTests" />
+  </ItemGroup>
+</Project>
