@@ -3,10 +3,17 @@ using XINSkan.CloudFormats;
 
 namespace XINSkan.CloudTests;
 
-/// <summary>The fixtures written by SQLite itself (tools/fixtures/make_cloud_samples.py), found next to this source file.</summary>
+/// <summary>
+/// The fixtures written by SQLite itself (tools/fixtures/make_cloud_samples.py): copied next to the test assembly, or
+/// found next to this source file when run from the source tree (CI builds map source paths, so the copy comes first).
+/// </summary>
 internal static class Samples
 {
-    public static string Folder([CallerFilePath] string here = "") => Path.Combine(Path.GetDirectoryName(here)!, "Samples");
+    public static string Folder([CallerFilePath] string here = "")
+    {
+        var copied = Path.Combine(AppContext.BaseDirectory, "Samples");
+        return File.Exists(Path.Combine(copied, "wal.sqlite")) ? copied : Path.Combine(Path.GetDirectoryName(here)!, "Samples");
+    }
 
     public static byte[] Bytes(string name) => File.ReadAllBytes(Path.Combine(Folder(), name));
 }

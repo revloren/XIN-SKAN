@@ -23,5 +23,6 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\XINSkan.FileHunterTests\Support\Fixtures.cs" Link="Support\Fixtures.cs" />
+    <None Include="Samples\**" CopyToOutputDirectory="PreserveNewest" LinkBase="Samples" />
   </ItemGroup>
 </Project>
