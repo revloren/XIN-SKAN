@@ -96,10 +96,10 @@ public sealed class ShimCacheFormatTests
         Assert.Contains("пустое", ShimCacheData.Parse([]).Problems[0], StringComparison.Ordinal);
         Assert.Contains("XP", ShimCacheData.Parse(BitConverter.GetBytes(0xDEADBEEFu)).Problems[0], StringComparison.Ordinal);
         Assert.Equal(ShimCacheFormat.Unknown, ShimCacheData.Parse([1, 2, 3, 4, 5, 6, 7, 8]).Format);
-        var cut = ShimCacheData.Parse(good[..^10]);
+        var cut = ShimCacheData.Parse(good.AsSpan(..^10));
         Assert.Single(cut.Entries);
         Assert.NotEmpty(cut.Problems);
-        Assert.Equal(ShimCacheFormat.Windows7x64, ShimCacheData.Parse(ShimCacheBuilder.Windows7x64((@"x", T, 0))[..150]).Format);
+        Assert.Equal(ShimCacheFormat.Windows7x64, ShimCacheData.Parse(ShimCacheBuilder.Windows7x64((@"x", T, 0)).AsSpan(..150)).Format);
 
         var random = new Random(3);
         foreach (var source in new[] { good, ShimCacheBuilder.Windows7x64((@"\??\C:\a.exe", T, 2), (@"\??\C:\b.exe", T, 0)) })
@@ -112,7 +112,7 @@ public sealed class ShimCacheFormatTests
                     copy[random.Next(copy.Length)] = (byte)random.Next(256);
                 }
 
-                _ = ShimCacheData.Parse(copy[..random.Next(copy.Length + 1)]);
+                _ = ShimCacheData.Parse(copy.AsSpan(..random.Next(copy.Length + 1)));
             }
         }
     }
