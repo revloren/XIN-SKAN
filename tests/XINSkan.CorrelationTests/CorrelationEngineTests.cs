@@ -280,3 +280,39 @@ public sealed class LauncherRanTests
         Assert.DoesNotContain(F.Run(launcher, F.Fact(EvidenceSourceKind.Launcher, EvidenceEventType.Executed, Exe)).Findings, x => x.RuleId == "LAUNCHER_RAN");
     }
 }
+
+public sealed class ContentLinkTests
+{
+    private const string OnDisk = @"C:\Users\player\Downloads\tool.exe";
+    private const string RanAs = @"C:\Users\player\AppData\Local\Temp\x\svchost32.exe";
+    private const string Sha1 = "0123456789abcdef0123456789abcdef01234567";
+
+    [Fact]
+    public void A_file_with_the_amcache_sha1_of_a_program_run_under_another_name_is_a_renamed_copy()
+    {
+        var file = F.Fact(EvidenceSourceKind.FileSystem, EvidenceEventType.Existed, OnDisk, 300, 1, attrs: ("File.Sha1Amcache", Sha1));
+        var amcache = F.Fact(EvidenceSourceKind.Amcache, EvidenceEventType.Existed, RanAs, attrs: ("Amcache.Sha1", Sha1.ToUpperInvariant()));
+        var prefetch = F.Fact(EvidenceSourceKind.Prefetch, EvidenceEventType.Executed, RanAs.ToUpperInvariant(), at: F.T0.AddHours(-3));
+
+        var r = F.Run(file, amcache, prefetch);
+
+        Assert.Equal(2, r.Objects.Count + 1); // the copies stay apart: the run path is an object, the file on disk alone
+        var f = Assert.Single(r.Findings, x => x.RuleId == "COPY_RAN");
+        Assert.Equal(Confidence.Informational, f.Confidence);
+        Assert.Contains("SHA-1 по правилу Amcache", f.Description, StringComparison.Ordinal);
+        Assert.Contains("svchost32.exe", f.Description, StringComparison.Ordinal);
+        Assert.Contains(f.Members, m => m.EvidenceId == prefetch.Id);
+    }
+
+    [Fact]
+    public void Copies_with_the_same_name_or_without_shared_content_are_not_reported()
+    {
+        var file = F.Fact(EvidenceSourceKind.FileSystem, EvidenceEventType.Existed, @"C:\Program Files\Java\bin\javaw.exe", 300, 1, attrs: ("File.Sha1Amcache", Sha1));
+        var sameName = F.Fact(EvidenceSourceKind.Prefetch, EvidenceEventType.Executed, @"C:\Users\player\.jdks\bin\javaw.exe", at: F.T0, attrs: ("Amcache.Sha1", Sha1));
+        Assert.DoesNotContain(F.Run(file, sameName).Findings, x => x.RuleId == "COPY_RAN"); // the same program in two places
+
+        var other = F.Fact(EvidenceSourceKind.Amcache, EvidenceEventType.Existed, RanAs, attrs: ("Amcache.Sha1", "fedcba9876543210fedcba9876543210fedcba98"));
+        var run = F.Fact(EvidenceSourceKind.Prefetch, EvidenceEventType.Executed, RanAs, at: F.T0);
+        Assert.DoesNotContain(F.Run(F.Fact(EvidenceSourceKind.FileSystem, EvidenceEventType.Existed, OnDisk, 300, 1, attrs: ("File.Sha1Amcache", Sha1)), other, run).Findings, x => x.RuleId == "COPY_RAN");
+    }
+}

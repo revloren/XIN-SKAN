@@ -442,6 +442,10 @@ public sealed class FileHunterAnalyzer : IAnalyzer
                 pe = PeInspector.Inspect(stream);
                 Interlocked.Add(ref _timings.Pe, Timings.Since(peStart));
                 AddPeAttributes(attrs, pe);
+                if (AmcacheSha1(stream) is { } sha1)
+                {
+                    attrs["File.Sha1Amcache"] = sha1; // compared with Amcache by the correlation, also for deleted programs
+                }
                 if (pe.Problems.Count > 0)
                 {
                     limitations.Add(new Limitation("PE.PARTIAL", string.Join(" ", pe.Problems)));
@@ -459,6 +463,38 @@ public sealed class FileHunterAnalyzer : IAnalyzer
             Interlocked.Add(ref _timings.Zone, Timings.Since(zoneStart));
 
             return Build(context, e, item, attrs, limitations, opened.Identity, hash, status, Describe(e, content, archive, pe, mismatch));
+        }
+    }
+
+    /// <summary>Bytes Amcache hashes: SHA-1 of the first 31,457,280 bytes (30 MiB) of a program.</summary>
+    public const int AmcacheHashBytes = 31_457_280;
+
+    /// <summary>
+    /// SHA-1 of a program computed the way Windows computes it for Amcache (first 30 MiB), so a program found on disk
+    /// can be matched with Amcache entries of copies that ran elsewhere or were deleted. Not used to identify files.
+    /// </summary>
+    internal static string? AmcacheSha1(Stream stream)
+    {
+        try
+        {
+            stream.Position = 0;
+#pragma warning disable CA5350 // Amcache publishes SHA-1; it is compared, never trusted for identification
+            using var sha1 = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA1);
+#pragma warning restore CA5350
+            var buffer = new byte[81920];
+            long left = AmcacheHashBytes;
+            int read;
+            while (left > 0 && (read = stream.Read(buffer, 0, (int)Math.Min(buffer.Length, left))) > 0)
+            {
+                sha1.AppendData(buffer, 0, read);
+                left -= read;
+            }
+
+            return Convert.ToHexStringLower(sha1.GetHashAndReset());
+        }
+        catch (IOException)
+        {
+            return null;
         }
     }
 

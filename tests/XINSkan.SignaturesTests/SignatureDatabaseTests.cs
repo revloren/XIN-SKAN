@@ -345,6 +345,30 @@ public sealed class SignatureCorrelationTests
     }
 
     [Fact]
+    public void Use_of_a_copy_with_the_same_content_counts_for_the_identified_file()
+    {
+        // The identified mod is still on disk under one name; a copy with the same bytes was loaded from another path
+        // and then deleted — known only from Prefetch and the change journal at that path.
+        var sha = Sha256Hash.FromBytes(System.Security.Cryptography.SHA256.HashData("wurst"u8));
+        const string Copy = @"C:\Users\p\AppData\Roaming\.minecraft\mods\fps-boost.jar";
+        var file = Fact(EvidenceSourceKind.FileSystem, EvidenceEventType.Existed, attrs: [("Mod.Id", "wurst"), ("MinecraftRoot", "x")]) with { Sha256 = sha, RecordedPath = @"C:\Users\p\Downloads\renamed.jar", NormalizedPath = PathNormalizer.Normalize(@"C:\Users\p\Downloads\renamed.jar"), MftEntry = 900, MftSequence = 1 };
+        var copyFound = new EvidenceFacts(Ulid.NewUlid(T0), "m", EvidenceSourceKind.Mft, EvidenceEventType.Existed, null, Copy, PathNormalizer.Normalize(Copy), "fps-boost.jar", null, 777, 2, sha, Confidence.Informational, new Dictionary<string, string>());
+        var copyLoaded = copyFound with { Id = Ulid.NewUlid(T0), Source = EvidenceSourceKind.Prefetch, Type = EvidenceEventType.Loaded, Time = T0, Sha256 = null, MftEntry = null, MftSequence = null };
+        var copyDeleted = copyFound with { Id = Ulid.NewUlid(T0), Source = EvidenceSourceKind.UsnJournal, Type = EvidenceEventType.Deleted, Time = T0.AddMinutes(20), Sha256 = null };
+
+        var r = Run(file, copyFound, copyLoaded, copyDeleted);
+        var known = r.Findings.Single(f => f.RuleId == "KNOWN_CLIENT_ACTIVITY");
+        Assert.Equal(Confidence.High, known.Confidence); // files (identification) + prefetch + usn of the copy
+        Assert.Contains("копия с тем же содержимым (SHA-256)", known.Description, StringComparison.Ordinal);
+        Assert.Contains(known.Members, m => m.EvidenceId == copyLoaded.Id);
+        Assert.Empty(known.Validate());
+
+        // Another file without shared content is not counted.
+        var other = copyFound with { Id = Ulid.NewUlid(T0), Sha256 = Sha256Hash.FromBytes(System.Security.Cryptography.SHA256.HashData("other"u8)) };
+        Assert.DoesNotContain(Run(file, other, copyLoaded with { Id = Ulid.NewUlid(T0) }).Findings, f => f.RuleId == "KNOWN_CLIENT_ACTIVITY");
+    }
+
+    [Fact]
     public void A_name_match_never_reaches_identification()
     {
         var named = new EvidenceFacts(Ulid.NewUlid(T0), "m", EvidenceSourceKind.FileSystem, EvidenceEventType.Existed, null, @"C:\Users\p\Downloads\wurst.jar",

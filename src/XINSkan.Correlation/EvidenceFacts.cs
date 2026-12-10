@@ -32,6 +32,9 @@ public sealed record EvidenceFacts(
         "Volume.Serial", "Lnk.DriveSerial", "Lnk.DriveType", "Lnk.VolumeLabel", "MinecraftRoot",
         "Jvm.Flag", "Jvm.Where", "Sha1.Actual", "Version.Id", "Instance.Name",
 
+        // Content links: SHA-1 of programs as Amcache computes it (Amcache itself and File Hunter).
+        "Amcache.Sha1", "File.Sha1Amcache",
+
         // Signature matching (stage 9): mod descriptors, JAR structure, PE version info, mods in game logs.
         "Mod.Id", "Mod2.Id", "Mod3.Id", "Mod4.Id", "Mod5.Id", "Mod.Name", "Jar.NestedMods", "Jar.TopPackages", "Jar.FeatureClasses", "Jar.ServerPlugin",
         "Manifest.Main-Class", "Manifest.Premain-Class", "Manifest.Agent-Class",

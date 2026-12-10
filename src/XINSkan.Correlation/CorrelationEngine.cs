@@ -47,7 +47,9 @@ public sealed class CorrelationEngine(Ulid investigationId, DateTimeOffset inves
             findings.AddRange(ObjectRules(o, members));
         }
 
-        findings.AddRange(SignatureFindings(facts, matches, objects, objectFacts));
+        var clusters = ContentClusters(groups);
+        findings.AddRange(SignatureFindings(facts, matches, objects, objectFacts, clusters));
+        findings.AddRange(CopyRuns(clusters, objects, objectFacts));
         findings.AddRange(ExclusionRule(facts, objects, objectFacts));
         findings.AddRange(ConcealmentClusters(facts));
         findings.AddRange(RemovableRuns(facts));
@@ -237,6 +239,105 @@ public sealed class CorrelationEngine(Ulid investigationId, DateTimeOffset inves
         return volume is null ? null : string.Create(CultureInfo.InvariantCulture, $"{volume}|{entry}|{seq}");
     }
 
+    /// <summary>What identifies a record's content: its SHA-256, and SHA-1 of a program as Amcache computes it.</summary>
+    internal static IEnumerable<string> ContentKeys(EvidenceFacts f)
+    {
+        if (f.Sha256 is { } h)
+        {
+            yield return "sha256:" + h.Hex;
+        }
+
+        if ((f.Attr("Amcache.Sha1") ?? f.Attr("File.Sha1Amcache")) is { Length: 40 } sha1)
+        {
+            yield return "sha1:" + sha1.ToLowerInvariant();
+        }
+    }
+
+    /// <summary>
+    /// Groups of linked records (files) that share content: copies of one file at other paths, and Amcache entries of
+    /// programs that ran elsewhere or were deleted. Files are not merged — a copy stays its own object — but a rule may
+    /// count what happened to a copy as happening to the same content. A cluster of one group is the group itself.
+    /// </summary>
+    internal sealed record ContentCluster(List<List<EvidenceFacts>> Groups)
+    {
+        public IEnumerable<EvidenceFacts> Facts => Groups.SelectMany(g => g);
+
+        public List<EvidenceFacts> GroupOf(Ulid id) => Groups.First(g => g.Any(f => f.Id == id));
+    }
+
+    private static List<ContentCluster> ContentClusters(List<List<(EvidenceFacts Fact, LinkKind Link)>> groups)
+    {
+        var sets = new Sets(groups.Count);
+        var byKey = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (var i = 0; i < groups.Count; i++)
+        {
+            foreach (var key in groups[i].SelectMany(m => ContentKeys(m.Fact)).Distinct(StringComparer.Ordinal))
+            {
+                if (byKey.TryGetValue(key, out var first))
+                {
+                    sets.Union(i, first);
+                }
+                else
+                {
+                    byKey[key] = i;
+                }
+            }
+        }
+
+        return [.. Enumerable.Range(0, groups.Count).GroupBy(sets.Find).Select(g => new ContentCluster([.. g.Select(i => groups[i].Select(m => m.Fact).ToList())]))];
+    }
+
+    /// <summary>
+    /// COPY_RAN: a file on disk has the same content as a program that ran under another name — a renamed copy. An
+    /// observation for the expert; the same content running is counted for identified clients by KNOWN_CLIENT_ACTIVITY.
+    /// </summary>
+    private IEnumerable<Finding> CopyRuns(List<ContentCluster> clusters, List<CorrelatedObject> objects, Dictionary<Ulid, List<(EvidenceFacts Fact, LinkKind Link)>> objectFacts)
+    {
+        var objectOf = new Dictionary<Ulid, CorrelatedObject>();
+        foreach (var o in objects)
+        {
+            foreach (var m in objectFacts[o.ObjectId])
+            {
+                objectOf[m.Fact.Id] = o;
+            }
+        }
+
+        foreach (var c in clusters.Where(c => c.Groups.Count >= 2))
+        {
+            var live = c.Groups.SelectMany(g => g).Where(f => f.Source == EvidenceSourceKind.FileSystem && f.Type == EvidenceEventType.Existed && f.FileName is not null).ToList();
+            foreach (var file in live)
+            {
+                var mine = c.GroupOf(file.Id);
+                var runs = c.Groups.Where(g => !ReferenceEquals(g, mine)).SelectMany(g => g)
+                    .Where(f => IsExecution(f) && f.FileName is not null && !string.Equals(f.FileName, file.FileName, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+                if (runs.Count == 0)
+                {
+                    continue;
+                }
+
+                // Prefetch keeps paths in capitals: the path as another source of the same file wrote it reads better.
+                var names = string.Join(", ", runs.Select(r => c.GroupOf(r.Id).Where(f => f.RecordedPath is not null).OrderBy(f => f.Source == EvidenceSourceKind.Prefetch ? 1 : 0).Select(f => f.RecordedPath).FirstOrDefault() ?? r.FileName)
+                    .Distinct(StringComparer.OrdinalIgnoreCase).Take(5));
+                var o = objectOf.GetValueOrDefault(file.Id);
+                yield return Make("COPY_RAN", Confidence.Informational, o, [file, .. runs.Take(MaxContext)], [],
+                    "Переименованная копия запускавшейся программы",
+                    $"{file.RecordedPath ?? file.FileName} совпадает по содержимому ({Shared(file, c.Groups.Where(g => !ReferenceEquals(g, mine)).SelectMany(g => g))}) с программой, которая запускалась под другим именем: {names} ({string.Join(", ", runs.Select(Family).Distinct())}).",
+                    "Одинаковый хеш — одинаковое содержимое: этот файл и запускавшаяся программа — копии одного файла. Копируют и переименовывают и обычные программы; сведение помогает увидеть, что файл на диске уже использовался под другим именем.");
+            }
+        }
+    }
+
+    private static string Shared(EvidenceFacts a, IEnumerable<EvidenceFacts> others) => Shared(ContentKeys(a), others);
+
+    /// <summary>Which hash the copies share: SHA-256, or SHA-1 as Amcache computes it.</summary>
+    private static string Shared(IEnumerable<string> mine, IEnumerable<EvidenceFacts> others)
+    {
+        var keys = mine.ToHashSet(StringComparer.Ordinal);
+        var shared = others.SelectMany(ContentKeys).FirstOrDefault(keys.Contains);
+        return shared is null ? "хеш" : shared.StartsWith("sha1:", StringComparison.Ordinal) ? "SHA-1 по правилу Amcache" : "SHA-256";
+    }
+
     private static IEnumerable<string> Paths(EvidenceFacts f)
     {
         if (f.NormalizedPath is { } p)
@@ -403,7 +504,7 @@ public sealed class CorrelationEngine(Ulid investigationId, DateTimeOffset inves
     /// One finding per database entry and object (or record outside objects), with the strongest kind of match;
     /// then KNOWN_CLIENT_ACTIVITY where a verified identification meets activity from other sources.
     /// </summary>
-    private IEnumerable<Finding> SignatureFindings(IReadOnlyList<EvidenceFacts> facts, IReadOnlyList<SignatureMatch> matches, List<CorrelatedObject> objects, Dictionary<Ulid, List<(EvidenceFacts Fact, LinkKind Link)>> objectFacts)
+    private IEnumerable<Finding> SignatureFindings(IReadOnlyList<EvidenceFacts> facts, IReadOnlyList<SignatureMatch> matches, List<CorrelatedObject> objects, Dictionary<Ulid, List<(EvidenceFacts Fact, LinkKind Link)>> objectFacts, List<ContentCluster> clusters)
     {
         if (matches.Count == 0)
         {
@@ -480,10 +581,12 @@ public sealed class CorrelationEngine(Ulid investigationId, DateTimeOffset inves
                 with { MatchKind = SignatureMatchKind.MultipleFeatureMatch, ClientId = set.ClientId };
         }
 
-        // KNOWN_CLIENT_ACTIVITY: a verified identification and, on the same object, activity from other sources.
-        foreach (var o in objects)
+        // KNOWN_CLIENT_ACTIVITY: a verified identification and activity from other sources — on the same file, or on
+        // a copy with the same content (another path, or a program known only from Amcache after it was deleted).
+        var identifiedIds = matches.Where(Identifies).Select(m => m.EvidenceId).ToHashSet();
+        foreach (var cluster in clusters.Where(c => c.Facts.Any(f => identifiedIds.Contains(f.Id))))
         {
-            var members = objectFacts[o.ObjectId].Select(m => m.Fact).ToList();
+            var members = cluster.Facts.ToList();
             var ids = members.Select(f => f.Id).ToHashSet();
             var identification = matches.Where(m => ids.Contains(m.EvidenceId) && Identifies(m)).OrderByDescending(m => Strength(m.Kind)).FirstOrDefault();
             if (identification is null)
@@ -492,6 +595,7 @@ public sealed class CorrelationEngine(Ulid investigationId, DateTimeOffset inves
             }
 
             var identified = byId[identification.EvidenceId];
+            var own = cluster.GroupOf(identified.Id).Select(f => f.Id).ToHashSet();
             var activity = members.Where(f => f.Id != identified.Id && Family(f) != Family(identified)
                                              && (IsExecution(f) || f.Type is EvidenceEventType.Deleted or EvidenceEventType.Renamed or EvidenceEventType.Moved || f.Attr("Jvm.Flag") is not null))
                 .ToList();
@@ -500,12 +604,17 @@ public sealed class CorrelationEngine(Ulid investigationId, DateTimeOffset inves
                 continue;
             }
 
+            var o = objectOf.GetValueOrDefault(identified.Id);
+            var copies = activity.Where(f => !own.Contains(f.Id)).ToList();
+            var copyText = copies.Count == 0 ? string.Empty
+                : $" В том числе копия с тем же содержимым ({Shared(cluster.GroupOf(identified.Id).SelectMany(ContentKeys).Distinct(), members.Where(f => !own.Contains(f.Id)))}): {string.Join(", ", copies.Select(f => f.RecordedPath ?? f.FileName).Distinct(StringComparer.OrdinalIgnoreCase).Take(5))}.";
+
             var families = activity.Select(Family).Append(Family(identified)).Distinct(StringComparer.Ordinal).Count();
             var confidence = families >= Finding.MinFamiliesForHigh ? Confidence.High : Confidence.Medium;
             var what = string.Join(", ", activity.Select(f => IsExecution(f) ? "запуск или загрузка" : f.Type == EvidenceEventType.Deleted ? "удаление" : f.Attr("Jvm.Flag") is not null ? "подключение через параметр JVM" : "переименование").Distinct());
             var finding = Make("KNOWN_CLIENT_ACTIVITY", confidence, o, [identified, .. activity.Take(MaxContext)], [],
                 $"Опознанный {ClientKindText(identification.ClientKind)} {identification.ClientName}: следы использования",
-                $"{o.DisplayPath ?? o.FileName} опознан как {identification.ClientName} ({KindText(identification.Kind)}: {identification.Matched}); по независимым источникам: {what} ({string.Join(", ", activity.Select(Family).Distinct())}).",
+                $"{o?.DisplayPath ?? identified.RecordedPath ?? identified.FileName} опознан как {identification.ClientName} ({KindText(identification.Kind)}: {identification.Matched}); по независимым источникам: {what} ({string.Join(", ", activity.Select(Family).Distinct())})." + copyText,
                 confidence == Confidence.High
                     ? "Опознание по точному хешу или подтверждённому компоненту и следы использования минимум из двух других независимых источников. Это наиболее сильная форма вывода XIN SKAN, но решение о нарушении принимает человек: в одиночной игре и на некоторых серверах такие клиенты разрешены."
                     : "Опознание по точному хешу или подтверждённому компоненту и след использования из одного независимого источника.");

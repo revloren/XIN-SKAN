@@ -158,6 +158,26 @@ public sealed class FileHunterScenarioTests(ITestOutputHelper output) : IDisposa
     }
 
     [Fact]
+    public async Task Programs_carry_the_sha1_amcache_would_record_for_them()
+    {
+        var (sink, _) = await Run();
+        var tool = Find(sink, _p.P("Downloads", "tool.exe"));
+#pragma warning disable CA5350 // the value Amcache records
+        var expected = Convert.ToHexStringLower(System.Security.Cryptography.SHA1.HashData(File.ReadAllBytes(_p.P("Downloads", "tool.exe")).AsSpan(0, Math.Min(FileHunterAnalyzer.AmcacheHashBytes, (int)new FileInfo(_p.P("Downloads", "tool.exe")).Length))));
+#pragma warning restore CA5350
+        Assert.Equal(expected, tool.Attributes["File.Sha1Amcache"]);
+        Assert.False(Find(sink, _p.P("Downloads", "renamed.txt")).Attributes.ContainsKey("File.Sha1Amcache")); // only programs
+
+        // Larger programs: only the first 30 MiB, as Windows hashes them.
+        var big = new byte[FileHunterAnalyzer.AmcacheHashBytes + 1000];
+        big[0] = (byte)'M';
+        big[^1] = 1;
+#pragma warning disable CA5350
+        Assert.Equal(Convert.ToHexStringLower(System.Security.Cryptography.SHA1.HashData(big.AsSpan(0, FileHunterAnalyzer.AmcacheHashBytes))), FileHunterAnalyzer.AmcacheSha1(new MemoryStream(big)));
+#pragma warning restore CA5350
+    }
+
+    [Fact]
     public async Task Damaged_archive_is_recorded_as_partial_and_the_module_continues()
     {
         var (sink, result) = await Run();
