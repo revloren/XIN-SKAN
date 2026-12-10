@@ -263,10 +263,17 @@ jobs:
         run: |
           $cli = Get-Item package/XINSkan/xinskan-cli.exe
           & $cli.FullName investigate --output "$env:RUNNER_TEMP\package-smoke" --operator CI
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # 1 = partial: modules that need the owner's consents were skipped, as they must be without them.
+          $code = $LASTEXITCODE
+          Write-Host "investigate exit code: $code"
+          if ($code -ge 2) { exit 1 }
           $inv = Get-ChildItem "$env:RUNNER_TEMP\package-smoke" -Directory | Select-Object -First 1
           & $cli.FullName report $inv.FullName --output "$env:RUNNER_TEMP\package-reports"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $code = $LASTEXITCODE
+          Write-Host "report exit code: $code"
+          if ($code -ne 0) { exit 1 }
+          $pdf = Get-ChildItem "$env:RUNNER_TEMP\package-reports" -Recurse -Filter admin.pdf | Select-Object -First 1
+          if ($null -eq $pdf) { Write-Error "The packaged CLI made no PDF report."; exit 1 }
           Get-ChildItem "$env:RUNNER_TEMP\package-reports" -Recurse -File | Format-Table Name, Length
 
       - name: Upload the package
