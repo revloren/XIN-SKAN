@@ -229,6 +229,53 @@ jobs:
           name: test-results-${{ matrix.os }}
           path: TestResults
 
+  package:
+    # A ready-to-run build for testers: the app and the CLI as single self-contained executables (no .NET install
+    # needed). Made only when the build and every test passed on both Windows versions.
+    name: Package (win-x64)
+    needs: windows
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Publish the app and the CLI
+        shell: pwsh
+        run: |
+          $common = @('-c', 'Release', '-r', 'win-x64', '--self-contained', 'true', '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true', '-p:EnableCompressionInSingleFile=true', '-p:DebugType=none')
+          dotnet publish src/XINSkan.App/XINSkan.App.csproj @common -o publish/app
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet publish src/XINSkan.Cli/XINSkan.Cli.csproj @common -o publish/cli
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $out = New-Item -ItemType Directory -Force -Path package/XINSkan
+          Copy-Item publish/app/XINSkan.exe $out
+          # Windows file names ignore case: the CLI (xinskan.exe) would collide with XINSkan.exe.
+          Copy-Item publish/cli/xinskan.exe (Join-Path $out 'xinskan-cli.exe')
+          Copy-Item tools/package/README.txt $out
+          Get-ChildItem $out | Format-Table Name, Length
+
+      - name: Smoke test of the packaged CLI
+        shell: pwsh
+        run: |
+          $cli = Get-Item package/XINSkan/xinskan-cli.exe
+          & $cli.FullName investigate --output "$env:RUNNER_TEMP\package-smoke" --operator CI
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $inv = Get-ChildItem "$env:RUNNER_TEMP\package-smoke" -Directory | Select-Object -First 1
+          & $cli.FullName report $inv.FullName --output "$env:RUNNER_TEMP\package-reports"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem "$env:RUNNER_TEMP\package-reports" -Recurse -File | Format-Table Name, Length
+
+      - name: Upload the package
+        uses: actions/upload-artifact@v4
+        with:
+          name: XINSkan-win-x64
+          path: package
+          retention-days: 30
+
   parser-packages:
     # Open item from docs/LIBRARY_REVIEW.md: which versions of the reviewed parsers are actually published.
     name: Published parser versions
