@@ -59,12 +59,15 @@ internal static class Program
                                   [--network-consent <кто разрешил> [--network-seconds <секунд, 2–600>]]
                                   [--downloads-consent <кто разрешил>] [--cloud-consent <кто разрешил>]
                                   [--archive-consent <кто разрешил>]
+                                  [--export <папка> ... --export-by <кто передал>]
                   Новая проверка. Результаты записываются в новую подпапку <папка>; исследуемые данные не изменяются.
                   Сетевые соединения наблюдаются только с согласия владельца компьютера (--network-consent):
                   какие программы с какими адресами соединены; содержимое не читается.
                   --downloads-consent: история загрузок браузеров (только загрузки, без посещённых страниц).
                   --cloud-consent: локальные данные Telegram Desktop и Google Drive (без входа в аккаунты и переписки).
                   --archive-consent: к отчётам будет приложен архив материалов проверки (materials.zip).
+                  --export: папка с экспортом, который владелец передал добровольно (экспорт Telegram Desktop,
+                  Google Takeout, папка файлов); можно несколько. --export-by: кто передал (обязательно).
               xinskan report <папка проверки> [--output <папка>]
                   Отчёты для администрации и для эксперта (HTML, PDF и JSON) в новой папке рядом с проверками
                   (или в <папка>), архив материалов — если владелец дал на него согласие при проверке.
@@ -86,6 +89,8 @@ internal static class Program
         string? downloadsOwner = null;
         string? cloudOwner = null;
         string? archiveOwner = null;
+        string? exportBy = null;
+        var exports = new List<string>();
         var networkSeconds = 30;
         var extra = new List<string>();
         for (var i = 0; i < args.Length; i++)
@@ -111,6 +116,12 @@ internal static class Program
                 case "--cloud-consent" when hasValue && !string.IsNullOrWhiteSpace(args[i + 1]):
                     cloudOwner = args[++i].Trim();
                     break;
+                case "--export" when hasValue && !string.IsNullOrWhiteSpace(args[i + 1]):
+                    exports.Add(args[++i]);
+                    break;
+                case "--export-by" when hasValue && !string.IsNullOrWhiteSpace(args[i + 1]):
+                    exportBy = args[++i].Trim();
+                    break;
                 case "--archive-consent" when hasValue && !string.IsNullOrWhiteSpace(args[i + 1]):
                     archiveOwner = args[++i].Trim();
                     break;
@@ -127,6 +138,12 @@ internal static class Program
         if (string.IsNullOrWhiteSpace(output))
         {
             Console.Error.WriteLine("Укажите папку для результатов: --output <папка>.");
+            return PrintUsage();
+        }
+
+        if (exports.Count > 0 && exportBy is null)
+        {
+            Console.Error.WriteLine("Укажите, кто передал экспорт: --export-by <кто передал>. Без этого экспорт не читается.");
             return PrintUsage();
         }
 
@@ -156,8 +173,10 @@ internal static class Program
                 .. downloadsOwner is null ? [] : new[] { (Consent.BrowserDownloadHistory, downloadsOwner, "Разрешено прочитать историю загрузок браузеров: только записи о загрузках, без посещённых страниц, cookies и паролей.") },
                 .. cloudOwner is null ? [] : new[] { (Consent.CloudClientMetadata, cloudOwner, "Разрешено прочитать локальные данные Telegram Desktop и Google Drive: без входа в аккаунты, ключей сессий и переписки.") },
                 .. archiveOwner is null ? [] : new[] { (Consent.EvidenceArchive, archiveOwner, "Разрешено приложить к отчётам архив материалов проверки: база записей, журнал аудита и манифест XIN SKAN.") },
+                .. exportBy is null || exports.Count == 0 ? [] : new[] { (Consent.VoluntaryExport, exportBy, $"Владелец добровольно передал экспорт для проверки: {string.Join("; ", exports)}. Из экспорта Telegram читаются только вложения, без текста сообщений.") },
             ],
             Network = new XINSkan.Analyzers.Network.NetworkOptions { Samples = Math.Max(1, networkSeconds / 2), Interval = TimeSpan.FromSeconds(2) },
+            ExportFolders = exports,
         };
 
         var location = OutputLocationPolicy.Assess(output, InvestigationService.InvestigatedVolumes(request.FileHunter));

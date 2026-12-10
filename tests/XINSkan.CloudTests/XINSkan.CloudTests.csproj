@@ -20,6 +20,7 @@
     <ProjectReference Include="..\..\src\XINSkan.CloudFormats\XINSkan.CloudFormats.csproj" />
     <ProjectReference Include="..\..\src\XINSkan.Analyzers.Cloud\XINSkan.Analyzers.Cloud.csproj" />
     <ProjectReference Include="..\..\src\XINSkan.Correlation\XINSkan.Correlation.csproj" />
+    <ProjectReference Include="..\..\src\XINSkan.Signatures\XINSkan.Signatures.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\XINSkan.FileHunterTests\Support\Fixtures.cs" Link="Support\Fixtures.cs" />

@@ -472,3 +472,17 @@
 **Тесты.** Копия опознанного мода (High через копию; без общего хеша — нет), `COPY_RAN` по SHA-1 Amcache и его отсутствие для той же программы и разных хешей, SHA-1 File Hunter (маленький и больше 30 МиБ).
 
 **Ограничения.** SHA-1 Amcache покрывает первые 30 МиБ: у больших файлов он одинаков у файлов с общим началом — поэтому он только связывает копии и не используется для опознания по базе.
+
+## Добровольно предоставленные экспорты — 2026-12-10
+
+**Реализовано.** Подробно — раздел «Добровольно предоставленные экспорты» в `docs/CLOUD_TRACE.md`. Закрывает пункт ТЗ 13, который раньше не принимался.
+
+- Модуль `voluntary-export` (согласие `VoluntaryExport`, новый вид источника `VoluntaryExport`, семейство корреляции `export`): архивы, программы и скрипты из переданных папок хешируются и разбираются как в File Hunter; экспорт Telegram Desktop — вложения с датой и типом чата, без текста сообщений, отправителей и имён личных чатов.
+- CLI: `--export <папка>` и обязательный `--export-by`; приложение — поле «Папка с экспортом»; согласие с текстом попадает в журнал аудита.
+- File Hunter: разбор PE и SHA-1 по правилу Amcache доступны другим модулям.
+
+**Файлы.** `src/XINSkan.Analyzers.Cloud/{VoluntaryExportAnalyzer.cs,XINSkan.Analyzers.Cloud.csproj}`, `src/XINSkan.Analyzers.FileHunter/FileHunterAnalyzer.cs`, `src/XINSkan.Core/Permissions/Capability.cs`, `src/XINSkan.Models/Enums.cs`, `src/XINSkan.Correlation/CorrelationEngine.cs`, `src/XINSkan.Investigation/InvestigationService.cs`, `src/XINSkan.Cli/Program.cs`, `src/XINSkan.App/**`, `src/XINSkan.Reporting/ReportText.cs`, `tests/XINSkan.CloudTests/**`, `docs/{CLOUD_TRACE,FINAL_CHECK,PROGRESS}.md`, `README.md`.
+
+**Тесты.** 4: вложения с файлами и без, отсутствие текста и имён, опознание базой клиента из чата, без согласия ничего не читается, повреждённый `result.json`.
+
+**Ограничения.** Экспорт HTML Telegram не разбирается (только JSON; файлы такой выгрузки всё равно просматриваются); `result.json` больше 256 МБ не разбирается; из Google Takeout читаются только файлы, без истории и метаданных.

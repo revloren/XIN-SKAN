@@ -98,6 +98,9 @@ public sealed record InvestigationRequest
     /// </summary>
     public string? SignatureUpdateFolder { get; init; }
 
+    /// <summary>Folders with exports the owner provided (TZ 13); read only with Consent.VoluntaryExport.</summary>
+    public IReadOnlyList<string> ExportFolders { get; init; } = [];
+
     /// <summary>How long and how often the Network Monitor reads the connection tables (only with consent).</summary>
     public XINSkan.Analyzers.Network.NetworkOptions Network { get; init; } = new();
 }
@@ -232,6 +235,7 @@ public sealed class InvestigationService(PlatformServices platform, StoreFactory
                     // Cloud Trace: each part only with its own consent of the owner.
                     new XINSkan.Analyzers.Cloud.BrowserDownloadsAnalyzer(new XINSkan.Analyzers.Cloud.CloudOptions { UsersRoot = hunter.UsersRoot, CurrentProfile = hunter.CurrentProfile }, lister, files),
                     new XINSkan.Analyzers.Cloud.CloudClientsAnalyzer(new XINSkan.Analyzers.Cloud.CloudOptions { UsersRoot = hunter.UsersRoot, CurrentProfile = hunter.CurrentProfile }, lister, files),
+                    new XINSkan.Analyzers.Cloud.VoluntaryExportAnalyzer(new XINSkan.Analyzers.Cloud.ExportOptions { Folders = request.ExportFolders, Archive = hunter.Archive, MaxHashBytes = hunter.MaxHashBytes }, lister, files),
 
                     // Last: it watches connections for a while, and is skipped without the owner's consent.
                     new XINSkan.Analyzers.Network.NetworkMonitorAnalyzer(request.Network, new AuditingNetworkSource(platform.Network, audit), platform.Signatures),

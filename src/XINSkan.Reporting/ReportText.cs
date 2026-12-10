@@ -57,6 +57,7 @@ internal static class ReportText
         "srum" => "SRUM",
         "shimcache" => "ShimCache",
         "launchers" => "Launcher Detector",
+        "voluntary-export" => "Добровольные экспорты",
         "eventlogs" => "Журналы событий",
         "userassist" => "UserAssist",
         "minecraft-integrity" => "Minecraft Integrity",
@@ -91,6 +92,7 @@ internal static class ReportText
         "BrowserDownloadHistory" => "история загрузок браузеров",
         "CloudClientMetadata" => "данные облачных клиентов (Telegram Desktop, Google Drive)",
         "EvidenceArchive" => "архив собранных материалов",
+        "VoluntaryExport" => "добровольно переданный экспорт",
         "OutboundRequests" => "исходящие запросы",
         _ => consent,
     };

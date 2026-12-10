@@ -31,6 +31,9 @@ public enum EvidenceSourceKind
 
     /// <summary>The Application Compatibility Cache (AppCompatCache) of the SYSTEM hive. Added after stage 12.</summary>
     ShimCache,
+
+    /// <summary>An export the owner provided voluntarily (TZ section 13). Added after stage 12.</summary>
+    VoluntaryExport,
 }
 
 /// <summary>

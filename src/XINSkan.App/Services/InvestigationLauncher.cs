@@ -20,11 +20,13 @@ public static class InvestigationLauncher
         Consent.BrowserDownloadHistory => "Разрешено прочитать историю загрузок браузеров: только записи о загрузках, без посещённых страниц, cookies и паролей.",
         Consent.CloudClientMetadata => "Разрешено прочитать локальные данные Telegram Desktop и Google Drive: без входа в аккаунты, ключей сессий и переписки.",
         Consent.EvidenceArchive => "Разрешено приложить к отчётам архив материалов проверки: база записей, журнал аудита и манифест XIN SKAN.",
+        Consent.VoluntaryExport => "Владелец добровольно передал экспорт для проверки. Из экспорта Telegram читаются только вложения, без текста сообщений.",
         _ => consent.ToString(),
     };
 
     /// <param name="consents">What the owner allowed and who gave the consent; modules needing anything else are skipped.</param>
-    public static Task<InvestigationOutcome> RunAsync(string outputRoot, string? operatorName, IReadOnlyList<(Consent Consent, string GrantedBy)> consents, IProgress<ModuleProgress> progress, CancellationToken cancellationToken)
+    /// <param name="exportFolders">Folders with exports the owner handed over; read only with Consent.VoluntaryExport.</param>
+    public static Task<InvestigationOutcome> RunAsync(string outputRoot, string? operatorName, IReadOnlyList<(Consent Consent, string GrantedBy)> consents, IProgress<ModuleProgress> progress, CancellationToken cancellationToken, IReadOnlyList<string>? exportFolders = null)
     {
         var service = new InvestigationService(
             PlatformServices.ForWindows(),
@@ -38,6 +40,7 @@ public static class InvestigationLauncher
             FileHunter = FileHunterOptions.ForCurrentSystem(),
             Operator = operatorName,
             Consents = [.. consents.Select(c => (c.Consent, c.GrantedBy.Trim(), ConsentText(c.Consent)))],
+            ExportFolders = exportFolders ?? [],
         };
 
         // The scan runs on the thread pool; progress is posted back by the caller's Progress<T>.

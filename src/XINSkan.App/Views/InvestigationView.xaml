@@ -26,6 +26,9 @@
                 AutomationProperties.Name="Согласие владельца на архив материалов">
         <TextBlock TextWrapping="Wrap" Text="Владелец разрешил приложить к отчётам архив материалов проверки (база записей, журнал аудита и манифест XIN SKAN). Файлы самого компьютера в архив не копируются." />
       </CheckBox>
+      <TextBlock Text="Папка с экспортом, который владелец передал сам (экспорт Telegram Desktop, Google Takeout, папка файлов) — необязательно" Style="{StaticResource Muted}" Margin="0,14,0,6" TextWrapping="Wrap" MaxWidth="720" HorizontalAlignment="Left" />
+      <TextBox Style="{StaticResource Field}" Width="520" HorizontalAlignment="Left" Text="{Binding ExportFolder, UpdateSourceTrigger=PropertyChanged}"
+               AutomationProperties.Name="Папка с экспортом, переданным владельцем" />
       <TextBlock Text="Кто дал согласие" Style="{StaticResource Muted}" Margin="24,10,0,6"
                  Visibility="{Binding AnyConsent, Converter={StaticResource BoolToVisibility}}" />
       <TextBox Style="{StaticResource Field}" Width="320" HorizontalAlignment="Left" Margin="24,0,0,0" Text="{Binding ConsentBy, UpdateSourceTrigger=PropertyChanged}"

@@ -395,6 +395,7 @@ public sealed class CorrelationEngine(Ulid investigationId, DateTimeOffset inves
         EvidenceSourceKind.UserAssist => "userassist",
         EvidenceSourceKind.Browser => "browser",
         EvidenceSourceKind.CloudClient => "cloud",
+        EvidenceSourceKind.VoluntaryExport => "export",
         EvidenceSourceKind.Amcache => "amcache",
         EvidenceSourceKind.EventLog when (f.Attr("EventLog.Channel") ?? string.Empty).Contains("Defender", StringComparison.OrdinalIgnoreCase) => "defender",
         EvidenceSourceKind.EventLog => "eventlog",

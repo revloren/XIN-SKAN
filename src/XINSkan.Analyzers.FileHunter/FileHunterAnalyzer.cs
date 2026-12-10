@@ -473,7 +473,7 @@ public sealed class FileHunterAnalyzer : IAnalyzer
     /// SHA-1 of a program computed the way Windows computes it for Amcache (first 30 MiB), so a program found on disk
     /// can be matched with Amcache entries of copies that ran elsewhere or were deleted. Not used to identify files.
     /// </summary>
-    internal static string? AmcacheSha1(Stream stream)
+    public static string? AmcacheSha1(Stream stream)
     {
         try
         {
@@ -617,7 +617,7 @@ public sealed class FileHunterAnalyzer : IAnalyzer
         }
     }
 
-    private static void AddPeAttributes(Dictionary<string, string> attrs, PeFacts pe)
+    public static void AddPeAttributes(Dictionary<string, string> attrs, PeFacts pe)
     {
         if (pe.Machine is not null)
         {

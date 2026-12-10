@@ -20,7 +20,7 @@ Windows-приложение для исследования цифровых с
 | 8. Minecraft Integrity | Частично — [docs/MINECRAFT_INTEGRITY.md](docs/MINECRAFT_INTEGRITY.md) (сверка с файлами версий и с клиентами всех 922 версий Mojang; Launcher Detector — [docs/LAUNCHER_DETECTOR.md](docs/LAUNCHER_DETECTOR.md); нет разбора настроек Lunar, Badlion, Feather) |
 | 9. База клиентов и признаков | Частично — [docs/SIGNATURE_DATABASE.md](docs/SIGNATURE_DATABASE.md) (список заказчика, 9 проектов проверены по исходному коду, 57 хешей выпусков, файлы данных клиентов, каталог 97 функций, подписанные обновления) |
 | 10. Network Monitor | Частично — [docs/NETWORK_MONITOR.md](docs/NETWORK_MONITOR.md) (только с согласия; история трафика программ — через SRUM; нет текущего трафика по процессам) |
-| 11. Cloud Trace | Частично — [docs/CLOUD_TRACE.md](docs/CLOUD_TRACE.md) (только с согласия: загрузки браузеров, Telegram Desktop, Google Drive; нет OneDrive, Dropbox, Яндекс Диска, Discord) |
+| 11. Cloud Trace | Частично — [docs/CLOUD_TRACE.md](docs/CLOUD_TRACE.md) (только с согласия: загрузки браузеров, Telegram Desktop, Google Drive, добровольно переданные экспорты; нет OneDrive, Dropbox, Яндекс Диска, Discord) |
 | 12. Отчёты | Готово — [docs/REPORTS.md](docs/REPORTS.md) (для администрации и для эксперта: HTML, PDF, JSON; архив материалов с согласия) |
 
 ## Структура

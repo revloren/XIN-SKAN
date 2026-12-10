@@ -41,4 +41,7 @@ public enum Consent
 
     /// <summary>Outbound requests (official Minecraft manifests, signature database updates).</summary>
     OutboundRequests,
+
+    /// <summary>Exports the owner provided voluntarily (Telegram Desktop export, Google Takeout, a folder of files).</summary>
+    VoluntaryExport,
 }

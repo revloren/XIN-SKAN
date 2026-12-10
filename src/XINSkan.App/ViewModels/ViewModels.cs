@@ -169,6 +169,7 @@ public sealed class InvestigationViewModel : ObservableObject
     private bool _downloadsConsent;
     private bool _cloudConsent;
     private bool _archiveConsent;
+    private string _exportFolder = string.Empty;
     private string _consentBy = string.Empty;
     private bool _isRunning;
     private string _progressText = string.Empty;
@@ -265,7 +266,20 @@ public sealed class InvestigationViewModel : ObservableObject
         }
     }
 
-    public bool AnyConsent => NetworkConsent || DownloadsConsent || CloudConsent || ArchiveConsent;
+    /// <summary>A folder with an export the owner handed over (TZ 13); entering it is the owner's consent to read it.</summary>
+    public string ExportFolder
+    {
+        get => _exportFolder;
+        set
+        {
+            if (Set(ref _exportFolder, value))
+            {
+                OnPropertyChanged(nameof(AnyConsent));
+            }
+        }
+    }
+
+    public bool AnyConsent => NetworkConsent || DownloadsConsent || CloudConsent || ArchiveConsent || !string.IsNullOrWhiteSpace(ExportFolder);
 
     /// <summary>Who gave the consent; recorded in the investigation and its audit log.</summary>
     public string ConsentBy
@@ -365,7 +379,13 @@ public sealed class InvestigationViewModel : ObservableObject
                 consents.Add((Consent.EvidenceArchive, by));
             }
 
-            var outcome = await InvestigationLauncher.RunAsync(_env.OutputRoot, OperatorName, consents, progress, cts.Token);
+            var exports = string.IsNullOrWhiteSpace(ExportFolder) ? [] : new[] { ExportFolder.Trim().Trim('"') };
+            if (exports.Length > 0)
+            {
+                consents.Add((Consent.VoluntaryExport, by));
+            }
+
+            var outcome = await InvestigationLauncher.RunAsync(_env.OutputRoot, OperatorName, consents, progress, cts.Token, exports);
             Describe(outcome);
         }
         catch (InvestigationSinkException ex)
@@ -451,6 +471,7 @@ public sealed class InvestigationViewModel : ObservableObject
         "srum" => "SRUM",
         "shimcache" => "ShimCache",
         "launchers" => "Launcher Detector",
+        "voluntary-export" => "Добровольные экспорты",
         "eventlogs" => "Журналы событий",
         "userassist" => "UserAssist",
         "minecraft-integrity" => "Minecraft Integrity",
