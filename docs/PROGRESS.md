@@ -444,3 +444,17 @@
 **Тесты.** Форматы (Windows 10, Windows 7 x64, повреждённые значения — 6000 копий, нормализация путей), образцы plaso (4 значения и куст Windows 7), модуль (3), живой кэш (CI).
 
 **Ограничения.** Кэш пишется при выключении; время — изменение файла, а не запуск; в Windows 10/11 нет флага запуска.
+
+## Launcher Detector — 2026-12-10
+
+**Реализовано.** Подробно — `docs/LAUNCHER_DETECTOR.md`. Закрывает раздел 14 ТЗ («отдельный анализатор лаунчеров»): раньше лаунчеры только перечислялись внутри Minecraft Integrity, а финальная сверка этот пункт пропустила.
+
+- Модуль `launchers`: каталог из 16 лаунчеров; папки данных во всех профилях (с разрешением), программы в `%LOCALAPPDATA%\Programs`, Program Files, XboxGames, записи установщиков HKLM/HKCU (версия, издатель, папка, дата), ресурс версии программы, версия из настроек официального лаунчера, игровые профили, время последней записи в журналы. Всё — Informational; учётные записи и токены не читаются.
+- Корреляция: правило `LAUNCHER_RAN` (Informational) — программа лаунчера и след её запуска из другого источника.
+- README: убраны устаревшие «нет SRUM», «нет истории SRUM», «нет отчёта-хронологии».
+
+**Файлы.** `src/XINSkan.Analyzers.Minecraft/{LauncherDetector.cs,XINSkan.Analyzers.Minecraft.csproj}`, `src/XINSkan.Correlation/CorrelationEngine.cs`, `src/XINSkan.Investigation/InvestigationService.cs`, `src/XINSkan.App/{Services/ModuleCatalog.cs,ViewModels/ViewModels.cs}`, `src/XINSkan.Reporting/ReportText.cs`, `tests/XINSkan.MinecraftTests/LauncherDetectorTests.cs`, `tests/XINSkan.CorrelationTests/CorrelationEngineTests.cs`, `docs/{LAUNCHER_DETECTOR,CORRELATION,FINAL_CHECK,PROGRESS}.md`, `README.md`.
+
+**Тесты.** Модуль 5, правило корреляции 1.
+
+**Ограничения.** Пути каталога не проверены на настоящих установках каждого лаунчера (ошибка пути — пропуск, не ложная запись); настройки клиентских и неофициальных лаунчеров не разбираются; HKCU других пользователей не читается.

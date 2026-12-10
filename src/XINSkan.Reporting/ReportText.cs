@@ -56,6 +56,7 @@ internal static class ReportText
         "amcache" => "Amcache",
         "srum" => "SRUM",
         "shimcache" => "ShimCache",
+        "launchers" => "Launcher Detector",
         "eventlogs" => "Журналы событий",
         "userassist" => "UserAssist",
         "minecraft-integrity" => "Minecraft Integrity",

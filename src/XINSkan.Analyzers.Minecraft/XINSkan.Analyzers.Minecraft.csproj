@@ -8,6 +8,7 @@
     <ProjectReference Include="..\XINSkan.Models\XINSkan.Models.csproj" />
     <ProjectReference Include="..\XINSkan.Core\XINSkan.Core.csproj" />
     <ProjectReference Include="..\XINSkan.Analyzers.FileHunter\XINSkan.Analyzers.FileHunter.csproj" />
+    <ProjectReference Include="..\XINSkan.Analyzers.Execution\XINSkan.Analyzers.Execution.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="XINSkan.MinecraftTests" />

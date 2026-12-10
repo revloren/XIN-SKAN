@@ -450,6 +450,7 @@ public sealed class InvestigationViewModel : ObservableObject
         "amcache" => "Amcache",
         "srum" => "SRUM",
         "shimcache" => "ShimCache",
+        "launchers" => "Launcher Detector",
         "eventlogs" => "Журналы событий",
         "userassist" => "UserAssist",
         "minecraft-integrity" => "Minecraft Integrity",

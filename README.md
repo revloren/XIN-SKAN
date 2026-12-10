@@ -15,11 +15,11 @@ Windows-приложение для исследования цифровых с
 | Каркас интерфейса | Готово (показывает только настоящие данные) |
 | 4. File Hunter | Готово — [docs/FILE_HUNTER.md](docs/FILE_HUNTER.md) |
 | 5. History Engine | Частично — [docs/HISTORY_ENGINE.md](docs/HISTORY_ENGINE.md) (нет теневых копий: ждут решения владельца) |
-| 6. Execution Engine | Частично — [docs/EXECUTION_ENGINE.md](docs/EXECUTION_ENGINE.md) (нет SRUM) |
-| 7. Evidence Correlation | Частично — [docs/CORRELATION.md](docs/CORRELATION.md) (нет связи по содержимому и отчёта-хронологии) |
-| 8. Minecraft Integrity | Частично — [docs/MINECRAFT_INTEGRITY.md](docs/MINECRAFT_INTEGRITY.md) (сверка с файлами версий и с клиентами всех 922 версий Mojang; нет настроек Lunar, Badlion, Feather) |
+| 6. Execution Engine | Частично — [docs/EXECUTION_ENGINE.md](docs/EXECUTION_ENGINE.md) (Prefetch, BAM/DAM, Amcache, SRUM, ShimCache, UserAssist, журналы; Prefetch Windows 11 не проверен на настоящих файлах) |
+| 7. Evidence Correlation | Частично — [docs/CORRELATION.md](docs/CORRELATION.md) (нет связи по содержимому; хронология — в отчётах) |
+| 8. Minecraft Integrity | Частично — [docs/MINECRAFT_INTEGRITY.md](docs/MINECRAFT_INTEGRITY.md) (сверка с файлами версий и с клиентами всех 922 версий Mojang; Launcher Detector — [docs/LAUNCHER_DETECTOR.md](docs/LAUNCHER_DETECTOR.md); нет разбора настроек Lunar, Badlion, Feather) |
 | 9. База клиентов и признаков | Частично — [docs/SIGNATURE_DATABASE.md](docs/SIGNATURE_DATABASE.md) (список заказчика, 9 проектов проверены по исходному коду, 57 хешей выпусков, файлы данных клиентов, каталог 97 функций, подписанные обновления) |
-| 10. Network Monitor | Частично — [docs/NETWORK_MONITOR.md](docs/NETWORK_MONITOR.md) (только с согласия; нет трафика по процессам и истории SRUM) |
+| 10. Network Monitor | Частично — [docs/NETWORK_MONITOR.md](docs/NETWORK_MONITOR.md) (только с согласия; история трафика программ — через SRUM; нет текущего трафика по процессам) |
 | 11. Cloud Trace | Частично — [docs/CLOUD_TRACE.md](docs/CLOUD_TRACE.md) (только с согласия: загрузки браузеров, Telegram Desktop, Google Drive; нет OneDrive, Dropbox, Яндекс Диска, Discord) |
 | 12. Отчёты | Готово — [docs/REPORTS.md](docs/REPORTS.md) (для администрации и для эксперта: HTML, PDF, JSON; архив материалов с согласия) |
 

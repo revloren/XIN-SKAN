@@ -258,3 +258,25 @@ public sealed class LauncherRulesTests
         Assert.Equal(Confidence.Medium, f.Confidence);
     }
 }
+
+public sealed class LauncherRanTests
+{
+    private const string Exe = @"C:\Users\player\AppData\Local\Programs\launcher\Lunar Client.exe";
+
+    [Fact]
+    public void A_launcher_program_with_a_run_from_another_source_is_an_informational_finding()
+    {
+        var launcher = F.Fact(EvidenceSourceKind.Launcher, EvidenceEventType.Existed, Exe, module: "launchers", attrs: ("Launcher.Name", "Lunar Client"));
+        var prefetch = F.Fact(EvidenceSourceKind.Prefetch, EvidenceEventType.Executed, Exe.ToUpperInvariant(), at: F.T0.AddHours(-2));
+        var bam = F.Fact(EvidenceSourceKind.Bam, EvidenceEventType.Executed, Exe, at: F.T0.AddHours(-1));
+
+        var f = Assert.Single(F.Run(launcher, prefetch, bam).Findings, x => x.RuleId == "LAUNCHER_RAN");
+        Assert.Equal(Confidence.Informational, f.Confidence); // which launcher was used — never a sign by itself
+        Assert.Equal("Лаунчер Lunar Client запускался", f.Title);
+        Assert.Contains("bam", f.Description, StringComparison.Ordinal);
+        Assert.Equal(F.T0.AddHours(-1), f.LastUtc);
+
+        Assert.DoesNotContain(F.Run(launcher).Findings, x => x.RuleId == "LAUNCHER_RAN"); // installed, no run seen
+        Assert.DoesNotContain(F.Run(launcher, F.Fact(EvidenceSourceKind.Launcher, EvidenceEventType.Executed, Exe)).Findings, x => x.RuleId == "LAUNCHER_RAN");
+    }
+}

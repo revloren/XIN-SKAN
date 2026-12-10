@@ -222,6 +222,12 @@ public sealed class InvestigationService(PlatformServices platform, StoreFactory
                         lister,
                         files),
                     new EventLogAnalyzer(HistoryOptions.From(hunter), new AuditingEventLogSource(platform.EventLogs, audit), platform.VolumeDirectory),
+                    new LauncherDetector(
+                        new LauncherOptions { UsersRoot = hunter.UsersRoot, CurrentProfile = hunter.CurrentProfile, MachineRoots = MachineRoots() },
+                        lister,
+                        files,
+                        machine,
+                        new AuditingRegistryView(platform.CurrentUser, audit, "HKCU")),
 
                     // Cloud Trace: each part only with its own consent of the owner.
                     new XINSkan.Analyzers.Cloud.BrowserDownloadsAnalyzer(new XINSkan.Analyzers.Cloud.CloudOptions { UsersRoot = hunter.UsersRoot, CurrentProfile = hunter.CurrentProfile }, lister, files),
@@ -264,6 +270,23 @@ public sealed class InvestigationService(PlatformServices platform, StoreFactory
 
         var selfCheck = IntegrityManifest.Verify(output.Root);
         return new InvestigationOutcome(id, output.Root, run, written, manifest, selfCheck, location, permissions) { Correlation = correlation };
+    }
+
+    /// <summary>Program Files, Program Files (x86) and XboxGames of the system drive: machine-wide launcher installs.</summary>
+    private static List<string> MachineRoots()
+    {
+        var roots = new List<string>
+        {
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+        };
+        var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        if (windows.Length >= 2)
+        {
+            roots.Add(windows[..2] + @"\XboxGames");
+        }
+
+        return [.. roots.Where(r => r.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)];
     }
 
     /// <summary>Mojang's official client JARs from the signature database, for Minecraft Integrity.</summary>

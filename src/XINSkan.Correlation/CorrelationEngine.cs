@@ -371,6 +371,18 @@ public sealed class CorrelationEngine(Ulid investigationId, DateTimeOffset inves
                 "Настройка лаунчера и след загрузки — независимые источники: агент не только прописан, но и работал. Так внедряют чит-клиенты; так же работают профилировщики и агенты оптимизации.");
         }
 
+        // LAUNCHER_RAN: the Launcher Detector found this launcher program, and another source shows it ran (TZ 14).
+        var launchers = facts.Where(f => f.Source == EvidenceSourceKind.Launcher && f.Attr("Launcher.Name") is not null).ToList();
+        var launcherRuns = executions.Where(e => Family(e) != "launcher").ToList();
+        if (launchers.Count > 0 && launcherRuns.Count > 0)
+        {
+            var last = launcherRuns.Where(r => r.Time is not null).Select(r => r.Time!.Value).DefaultIfEmpty().Max();
+            yield return Make("LAUNCHER_RAN", Confidence.Informational, o, [.. launchers.Take(MaxContext), .. launcherRuns.Take(MaxContext)], [],
+                $"Лаунчер {launchers[0].Attr("Launcher.Name")} запускался",
+                $"Программа лаунчера {name} запускалась ({string.Join(", ", launcherRuns.Select(Family).Distinct())})" + (last == default ? "." : $", последний след {last.ToString("u", Ru)}."),
+                "Сведение для картины проверки: каким лаунчером пользовались. Лаунчер, даже неофициальный, сам по себе не нарушение.");
+        }
+
         // MODIFIED_FILE_LOADED: the game's own file differs from its version file, and it was loaded.
         var modified = facts.Where(f => f.Source == EvidenceSourceKind.Launcher && f.Attr("Sha1.Actual") is { Length: > 0 }).ToList();
         if (modified.Count > 0 && loads.Count > 0)
